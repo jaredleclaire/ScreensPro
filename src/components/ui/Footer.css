@@ -1,0 +1,12 @@
+footer {
+	position: absolute;
+	bottom: 0;
+	width: 100%;
+	color: #bbb;
+	display: flex;
+	justify-content: flex-start;
+}
+
+footer p {
+	margin: 1rem 2rem;
+}
