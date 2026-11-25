@@ -1,4 +1,4 @@
-import { placeEntries, type Rect } from './design';
+import { placeEntries, rasterSize, type Rect } from './design';
 import { groupMembers } from './groups';
 import { pack } from './pack';
 import { newId } from './project';
@@ -21,6 +21,8 @@ export interface Region {
 
 export interface DeliveryLayout {
   rasterName: string;
+  /** Size of the design raster the delivery is packed from. */
+  designSize: Size;
   size: Size;
   regions: Region[];
   /** Screens the delivery asks for that are not placed in its design raster. */
@@ -69,6 +71,7 @@ export function layoutDelivery(project: Project, delivery: Delivery): DeliveryLa
   const total = result.width * result.height;
   return {
     rasterName: raster.name,
+    designSize: rasterSize(raster, placed),
     size: { width: result.width, height: result.height },
     regions,
     // Only meaningful for a group: with "all screens" the design raster defines the set.

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { layoutDelivery, newDelivery, pixelMapCsv, type DeliveryLayout, type Region } from '../core/delivery';
+import { encodeExr } from '../core/exr';
 import { allTags, groupMembers } from '../core/groups';
 import { newId } from '../core/project';
 import { KIND_LABEL } from '../core/screen';
+import { DEFAULT_STMAP, stMap, type StMapDirection, type StMapOptions } from '../core/stmap';
 import type { Delivery, Group, ScreenKind, Size } from '../core/types';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
@@ -137,6 +139,8 @@ export function DeliveryView() {
             </label>
           </fieldset>
 
+          <StMapExport layout={layout} name={delivery.name} />
+
           <button
             type="button"
             className="danger"
@@ -178,6 +182,72 @@ export function DeliveryView() {
         )}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- ST maps
+
+const DIRECTIONS: { id: StMapDirection; label: string; file: string; hint: string }[] = [
+  { id: 'designToDelivery', label: 'Design → delivery', file: 'design-to-delivery', hint: 'Apply to a design render to produce the delivery.' },
+  { id: 'deliveryToDesign', label: 'Delivery → design', file: 'delivery-to-design', hint: 'Apply to a delivery to unpack it into the design layout.' },
+];
+
+function StMapExport({ layout, name }: { layout: DeliveryLayout; name: string }) {
+  const [options, setOptions] = useState<StMapOptions>(DEFAULT_STMAP);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (d: (typeof DIRECTIONS)[number]) => {
+    setBusy(`Writing ${d.label}…`);
+    setError(null);
+    try {
+      // Let the status text paint before encoding starts.
+      await new Promise((r) => setTimeout(r));
+      const map = stMap(layout, d.id, options);
+      const chunks = await encodeExr({ width: map.width, height: map.height, channels: ['R', 'G', 'B', 'A'], compression: 'zip', fillRow: map.fillRow });
+      download(`${fileStem(name, 'delivery')}_stmap_${d.file}_${map.width}x${map.height}.exr`, chunks, 'image/x-exr');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <fieldset>
+      <legend>ST maps (EXR)</legend>
+      <span className="field-hint">32-bit float. Red and green say where to sample the source image; alpha is 1 inside screens.</span>
+      <Field label="V = 0 at">
+        <select value={options.vOrigin} onChange={(e) => setOptions({ ...options, vOrigin: e.target.value as StMapOptions['vOrigin'] })}>
+          <option value="bottom">Bottom of the image (Nuke STMap)</option>
+          <option value="top">Top of the image</option>
+        </select>
+      </Field>
+      <Field label="0 to 1 spans">
+        <select value={options.normalise} onChange={(e) => setOptions({ ...options, normalise: e.target.value as StMapOptions['normalise'] })}>
+          <option value="centre">Image edges (Nuke STMap)</option>
+          <option value="edge">First to last pixel centre</option>
+        </select>
+      </Field>
+      {DIRECTIONS.map((d) => (
+        <div key={d.id} className="field">
+          <button type="button" disabled={!layout.regions.length || !!busy} onClick={() => void save(d)}>
+            {d.label}
+          </button>
+          <span className="field-hint">{d.hint}</span>
+        </div>
+      ))}
+      {busy && (
+        <span className="field-hint" role="status">
+          {busy}
+        </span>
+      )}
+      {error && (
+        <span className="field-hint warn-text" role="alert">
+          {error}
+        </span>
+      )}
+    </fieldset>
   );
 }
 

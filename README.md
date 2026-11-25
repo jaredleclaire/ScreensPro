@@ -12,7 +12,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Design density and scale math | Working |
 | Design raster editor: drag, snap, align, per-screen scaling | Working |
 | Delivery packing, groups, pixel map (CSV) | Working (automatic packing only) |
-| ST maps (EXR) | Not built |
+| ST maps: 32-bit float EXR, both directions | Working |
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
 | Delivery specification sheets | Not built |
 
@@ -43,6 +43,21 @@ npm test
 - **Group**: a virtual set of screens, picked by hand or by rule (type and tags).
 - **Design raster**: screens at their design resolution, laid out for content production.
 - **Delivery**: a design raster restricted to a group and packed as tightly as possible, each screen at its scaled or native size.
+
+## ST maps
+
+A delivery can export two ST maps as ZIP-compressed 32-bit float EXR:
+
+- **Design → delivery**, at delivery size: apply it to a design render to produce the delivery.
+- **Delivery → design**, at design size: apply it to a delivery to unpack it into the design layout.
+
+Red is U, green is V, and alpha is 1 inside screens and 0 in the gaps. The defaults follow Nuke's STMap node: V = 0 at the bottom, and 0 to 1 spanning the image edges so pixel centres sit at (x + 0.5) / width. Both can be changed for tools that expect otherwise. To check a tool's convention, apply the design → delivery map to the design pattern PNG and compare with the delivery pattern PNG.
+
+The writer was verified against OpenImageIO, which reads these files and reproduces the mapping exactly with:
+
+```bash
+oiiotool design.exr stmap.exr --st_warp:filter=box:flip_t=1 -o delivery.exr
+```
 
 ## Layout
 
