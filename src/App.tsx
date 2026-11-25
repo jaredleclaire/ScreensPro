@@ -3,15 +3,17 @@ import { emptyProject, parseProject, serializeProject } from './core/project';
 import { UNITS, type Unit } from './core/units';
 import { useStore } from './state/store';
 import { NumberInput, TextInput } from './ui/fields';
+import { DeliveryView } from './views/DeliveryView';
 import { DesignView } from './views/DesignView';
 import { ScreensView } from './views/ScreensView';
 
 const TABS = [
   { id: 'screens', label: 'Screens' },
   { id: 'design', label: 'Design' },
+  { id: 'delivery', label: 'Delivery' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
-const UPCOMING = ['Delivery', 'Spec sheets'];
+const UPCOMING = ['Spec sheets'];
 
 export function App() {
   const { project, past, future, dispatch } = useStore();
@@ -125,7 +127,7 @@ export function App() {
         </div>
       )}
 
-      {tab === 'screens' ? <ScreensView /> : <DesignView />}
+      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : <DeliveryView />}
     </div>
   );
 }

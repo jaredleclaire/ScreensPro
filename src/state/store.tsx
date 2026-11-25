@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { demoProject, parseProject, serializeProject } from '../core/project';
-import type { DesignRaster, Project, ProjectSettings, Screen } from '../core/types';
+import type { Delivery, DesignRaster, Group, Project, ProjectSettings, Screen } from '../core/types';
 
 const STORAGE_KEY = 'screenspro.project';
 const HISTORY_LIMIT = 100;
@@ -21,8 +21,17 @@ type Action =
   | { type: 'addRaster'; raster: DesignRaster }
   | { type: 'replaceRaster'; raster: DesignRaster }
   | { type: 'deleteRaster'; id: string }
+  | { type: 'saveGroup'; group: Group }
+  | { type: 'deleteGroup'; id: string }
+  | { type: 'saveDelivery'; delivery: Delivery }
+  | { type: 'deleteDelivery'; id: string }
   | { type: 'undo' }
   | { type: 'redo' };
+
+/** Replace the item with the same id, or append it. */
+function upsert<T extends { id: string }>(list: T[], item: T): T[] {
+  return list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+}
 
 function edit(project: Project, action: Action): Project {
   switch (action.type) {
@@ -63,6 +72,18 @@ function edit(project: Project, action: Action): Project {
         designRasters: project.designRasters.filter((r) => r.id !== action.id),
         deliveries: project.deliveries.filter((d) => d.designRasterId !== action.id),
       };
+    case 'saveGroup':
+      return { ...project, groups: upsert(project.groups, action.group) };
+    case 'deleteGroup':
+      return {
+        ...project,
+        groups: project.groups.filter((g) => g.id !== action.id),
+        deliveries: project.deliveries.map((d) => (d.groupId === action.id ? { ...d, groupId: null } : d)),
+      };
+    case 'saveDelivery':
+      return { ...project, deliveries: upsert(project.deliveries, action.delivery) };
+    case 'deleteDelivery':
+      return { ...project, deliveries: project.deliveries.filter((d) => d.id !== action.id) };
     default:
       return project;
   }
@@ -119,3 +140,7 @@ export function useStore(): Store {
   if (!store) throw new Error('useStore must be used inside StoreProvider');
   return store;
 }
+
+// Editing this module re-creates the context, which would detach mounted
+// consumers from the provider during hot reload. Reload the page instead.
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload());

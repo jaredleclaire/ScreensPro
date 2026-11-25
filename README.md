@@ -11,7 +11,8 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Screens: grid and gallery, filter, group, edit | Working |
 | Design density and scale math | Working |
 | Design raster editor: drag, snap, align, per-screen scaling | Working |
-| Delivery packing, pixel map, ST maps (EXR) | Not built |
+| Delivery packing, groups, pixel map (CSV) | Working (automatic packing only) |
+| ST maps (EXR) | Not built |
 | Pattern generator (native / design / delivery PNGs) | Not built |
 | Delivery specification sheets | Not built |
 

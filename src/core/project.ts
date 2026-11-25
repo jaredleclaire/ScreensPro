@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Project, type ScaleSpec, type Screen, type ScreenKind } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type Group, type FixedScreen, type LedScreen, type Project, type ScaleSpec, type Screen, type ScreenKind } from './types';
 import { MM_PER_UNIT, UNITS } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -134,6 +134,43 @@ function parseRaster(raw: unknown, i: number, screenIds: Set<string>, fallback: 
   };
 }
 
+const KINDS: ScreenKind[] = ['led', 'projection', 'monitor'];
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+function parseGroup(raw: unknown, i: number, screenIds: Set<string>): Group | null {
+  if (!isObj(raw)) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    name: typeof raw.name === 'string' ? raw.name : `Group ${i + 1}`,
+    screenIds: strings(raw.screenIds).filter((id) => screenIds.has(id)),
+    rule: isObj(raw.rule) ? { kinds: strings(raw.rule.kinds).filter((k): k is ScreenKind => KINDS.includes(k as ScreenKind)), tags: strings(raw.rule.tags) } : null,
+  };
+}
+
+/** Deliveries whose design raster is gone are dropped; a missing group falls back to all screens. */
+function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, groupIds: Set<string>, screenIds: Set<string>): Delivery | null {
+  if (!isObj(raw) || typeof raw.designRasterId !== 'string' || !rasterIds.has(raw.designRasterId)) return null;
+  const overrides: Record<string, DeliveryOverride> = {};
+  for (const [id, o] of Object.entries(isObj(raw.overrides) ? raw.overrides : {})) {
+    if (!screenIds.has(id) || !isObj(o)) continue;
+    const out: DeliveryOverride = {};
+    if (o.source === 'scaled' || o.source === 'native') out.source = o.source;
+    if (o.lockRotation === true) out.lockRotation = true;
+    if (Object.keys(out).length) overrides[id] = out;
+  }
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    name: typeof raw.name === 'string' ? raw.name : `Delivery ${i + 1}`,
+    designRasterId: raw.designRasterId,
+    groupId: typeof raw.groupId === 'string' && groupIds.has(raw.groupId) ? raw.groupId : null,
+    padding: isNum(raw.padding) && raw.padding >= 0 ? raw.padding : 0,
+    align: isNum(raw.align) && raw.align >= 1 ? raw.align : 1,
+    allowRotation: raw.allowRotation === true,
+    defaultSource: raw.defaultSource === 'native' ? 'native' : 'scaled',
+    overrides,
+  };
+}
+
 /** Parse and validate a project file. Throws an Error with a readable message. */
 export function parseProject(text: string): Project {
   let raw: unknown;
@@ -160,14 +197,11 @@ export function parseProject(text: string): Project {
   const screens = raw.screens.map(parseScreen);
   const screenIds = new Set(screens.map((x) => x.id));
 
-  return {
-    schema: SCHEMA,
-    name: typeof raw.name === 'string' ? raw.name : base.name,
-    settings,
-    screens,
-    // Groups and deliveries have no editor yet; carried through untouched.
-    groups: Array.isArray(raw.groups) ? (raw.groups as Project['groups']) : [],
-    designRasters: Array.isArray(raw.designRasters) ? raw.designRasters.map((r, i) => parseRaster(r, i, screenIds, settings)) : [],
-    deliveries: Array.isArray(raw.deliveries) ? (raw.deliveries as Project['deliveries']) : [],
-  };
+  const groups = (Array.isArray(raw.groups) ? raw.groups : []).map((g, i) => parseGroup(g, i, screenIds)).filter((g) => g !== null);
+  const designRasters = Array.isArray(raw.designRasters) ? raw.designRasters.map((r, i) => parseRaster(r, i, screenIds, settings)) : [];
+  const rasterIds = new Set(designRasters.map((r) => r.id));
+  const groupIds = new Set(groups.map((g) => g.id));
+  const deliveries = (Array.isArray(raw.deliveries) ? raw.deliveries : []).map((d, i) => parseDelivery(d, i, rasterIds, groupIds, screenIds)).filter((d) => d !== null);
+
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, groups, designRasters, deliveries };
 }

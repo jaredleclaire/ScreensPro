@@ -218,3 +218,20 @@ legend { padding: 0 4px; color: var(--muted); }
   .design-view .inspector { width: auto; border-left: 0; border-top: 1px solid var(--border); max-height: 40%; }
   .canvas-hint { display: none; }
 }
+
+/* ---------- delivery ---------- */
+.side.wide { width: 290px; }
+.side-body { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.side-body > button { align-self: flex-start; }
+.canvas.static svg { cursor: default; }
+.entry.static { cursor: default; }
+.notice { padding: 6px 12px; color: var(--warn); border-bottom: 1px solid var(--border); background: var(--surface); }
+.pixel-map { flex: none; max-height: 40%; overflow: auto; border-top: 1px solid var(--border); background: var(--surface); }
+.grid th.plain { padding: 6px 10px; }
+.cell-select { padding: 1px 4px !important; }
+.pixel-map .check { gap: 6px; }
+.chips.wrap { flex-wrap: wrap; }
+.chips.wrap .chip[aria-pressed='false'] { text-decoration: none; }
+.pick-list { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+button.link.danger { color: var(--danger); }
