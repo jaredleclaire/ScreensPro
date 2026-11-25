@@ -249,3 +249,52 @@ button.link.danger { color: var(--danger); }
 .pattern-frame canvas { max-width: 100%; height: auto !important; }
 .pattern-card figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pattern-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- spec sheets ---------- */
+textarea { font: inherit; color: inherit; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); resize: vertical; min-width: 0; }
+.side.wider { width: 360px; }
+.field-row { display: grid; grid-template-columns: 0.8fr 1.2fr auto auto auto; gap: 4px; align-items: center; }
+.field-row .icon-btn { padding: 2px 4px; }
+.sheet-wrap { flex: 1; overflow: auto; padding: 24px; background: var(--bg); min-width: 0; }
+
+/* The sheet is a document: always dark ink on white paper, whatever the app theme. */
+.sheet {
+  --ink: #14171c; --ink-2: #5b6472; --rule: #cfd4dc;
+  width: 8.5in; max-width: 100%; min-height: 11in; margin: 0 auto; padding: 0.6in;
+  background: #fff; color: var(--ink); color-scheme: light;
+  box-shadow: 0 2px 16px rgb(0 0 0 / 0.25); font-size: 12px; line-height: 1.45;
+}
+.sheet h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+.sheet h2 { margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+.sheet h2 span { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.sheet-project { margin: 0 0 2px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
+.sheet-delivery { margin: 0; text-align: right; color: var(--ink-2); }
+.sheet-delivery strong { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+.sheet-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 14px 0 0; }
+.sheet-facts > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.sheet-facts dt { color: var(--ink-2); }
+.sheet-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sheet-notes { margin: 0; white-space: pre-wrap; }
+.sheet-caption { margin: 6px 0 0; color: var(--ink-2); font-size: 11px; }
+.sheet-diagram { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.diagram-bg { fill: #f3f4f6; stroke: var(--ink-2); }
+.sheet-diagram text { fill: var(--ink); font-weight: 600; }
+.sheet table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 3px 6px; border-bottom: 1px solid var(--ink-2); white-space: nowrap; }
+.sheet th.group { text-align: center; border-bottom: 1px solid var(--rule); }
+.sheet td { padding: 3px 6px; border-bottom: 1px solid var(--rule); }
+.sheet .num { text-align: right; }
+/* Rule between the design and delivery column groups. */
+.pixel-table td:nth-child(7), .pixel-table tr:nth-child(2) th:nth-child(5), .pixel-table th.group + th.group { border-left: 1px solid var(--rule); }
+.sheet .keep, .sheet tr, .sheet-facts > div { break-inside: avoid; }
+.sheet thead { display: table-header-group; }
+
+@media print {
+  @page { margin: 0.5in; }
+  html, body, #root, .app { height: auto; background: #fff; }
+  .app-head, .settings-bar, .banner, .spec-view .side { display: none !important; }
+  .design-view, .sheet-wrap { display: block; overflow: visible; padding: 0; background: #fff; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .sheet .swatch, .sheet-diagram rect { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

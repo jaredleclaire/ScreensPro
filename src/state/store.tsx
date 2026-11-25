@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { demoProject, parseProject, serializeProject } from '../core/project';
-import type { Delivery, DesignRaster, Group, Project, ProjectSettings, Screen } from '../core/types';
+import type { Delivery, DesignRaster, Group, Project, ProjectSettings, Screen, SpecSheet } from '../core/types';
 
 const STORAGE_KEY = 'screenspro.project';
 const HISTORY_LIMIT = 100;
@@ -25,6 +25,8 @@ type Action =
   | { type: 'deleteGroup'; id: string }
   | { type: 'saveDelivery'; delivery: Delivery }
   | { type: 'deleteDelivery'; id: string }
+  | { type: 'saveSheet'; sheet: SpecSheet }
+  | { type: 'deleteSheet'; id: string }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -66,12 +68,17 @@ function edit(project: Project, action: Action): Project {
       return { ...project, designRasters: [...project.designRasters, action.raster] };
     case 'replaceRaster':
       return { ...project, designRasters: project.designRasters.map((r) => (r.id === action.raster.id ? action.raster : r)) };
-    case 'deleteRaster':
+    case 'deleteRaster': {
+      // Deliveries packed from the raster go with it, and their spec sheets with them.
+      const deliveries = project.deliveries.filter((d) => d.designRasterId !== action.id);
+      const kept = new Set(deliveries.map((d) => d.id));
       return {
         ...project,
         designRasters: project.designRasters.filter((r) => r.id !== action.id),
-        deliveries: project.deliveries.filter((d) => d.designRasterId !== action.id),
+        deliveries,
+        specSheets: project.specSheets.filter((s) => kept.has(s.deliveryId)),
       };
+    }
     case 'saveGroup':
       return { ...project, groups: upsert(project.groups, action.group) };
     case 'deleteGroup':
@@ -83,7 +90,15 @@ function edit(project: Project, action: Action): Project {
     case 'saveDelivery':
       return { ...project, deliveries: upsert(project.deliveries, action.delivery) };
     case 'deleteDelivery':
-      return { ...project, deliveries: project.deliveries.filter((d) => d.id !== action.id) };
+      return {
+        ...project,
+        deliveries: project.deliveries.filter((d) => d.id !== action.id),
+        specSheets: project.specSheets.filter((s) => s.deliveryId !== action.id),
+      };
+    case 'saveSheet':
+      return { ...project, specSheets: upsert(project.specSheets, action.sheet) };
+    case 'deleteSheet':
+      return { ...project, specSheets: project.specSheets.filter((s) => s.id !== action.id) };
     default:
       return project;
   }

@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type Group, type FixedScreen, type LedScreen, type Project, type ScaleSpec, type Screen, type ScreenKind } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type Group, type FixedScreen, type LedScreen, type Project, type ScaleSpec, type Screen, type ScreenKind, type SpecSheet } from './types';
 import { MM_PER_UNIT, UNITS } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -16,6 +16,7 @@ export function emptyProject(name = 'Untitled project'): Project {
     groups: [],
     designRasters: [],
     deliveries: [],
+    specSheets: [],
   };
 }
 
@@ -171,6 +172,27 @@ function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, groupIds
   };
 }
 
+/** Sheets whose delivery is gone are dropped. */
+function parseSheet(raw: unknown, i: number, deliveryIds: Set<string>): SpecSheet | null {
+  if (!isObj(raw) || typeof raw.deliveryId !== 'string' || !deliveryIds.has(raw.deliveryId)) return null;
+  const show = isObj(raw.show) ? raw.show : {};
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    title: typeof raw.title === 'string' ? raw.title : `Spec sheet ${i + 1}`,
+    deliveryId: raw.deliveryId,
+    fields: (Array.isArray(raw.fields) ? raw.fields : [])
+      .filter(isObj)
+      .map((f) => ({ label: typeof f.label === 'string' ? f.label : '', value: typeof f.value === 'string' ? f.value : '' })),
+    notes: typeof raw.notes === 'string' ? raw.notes : '',
+    show: {
+      deliveryDiagram: show.deliveryDiagram !== false,
+      designDiagram: show.designDiagram !== false,
+      screenList: show.screenList !== false,
+      pixelMap: show.pixelMap !== false,
+    },
+  };
+}
+
 /** Parse and validate a project file. Throws an Error with a readable message. */
 export function parseProject(text: string): Project {
   let raw: unknown;
@@ -203,5 +225,8 @@ export function parseProject(text: string): Project {
   const groupIds = new Set(groups.map((g) => g.id));
   const deliveries = (Array.isArray(raw.deliveries) ? raw.deliveries : []).map((d, i) => parseDelivery(d, i, rasterIds, groupIds, screenIds)).filter((d) => d !== null);
 
-  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, groups, designRasters, deliveries };
+  const deliveryIds = new Set(deliveries.map((d) => d.id));
+  const specSheets = (Array.isArray(raw.specSheets) ? raw.specSheets : []).map((x, i) => parseSheet(x, i, deliveryIds)).filter((x) => x !== null);
+
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, groups, designRasters, deliveries, specSheets };
 }

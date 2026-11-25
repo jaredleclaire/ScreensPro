@@ -100,3 +100,17 @@ export function TextInput({ value, onCommit, ariaLabel, className, placeholder }
     />
   );
 }
+
+interface TextAreaProps {
+  value: string;
+  onCommit: (value: string) => void;
+  rows?: number;
+  ariaLabel?: string;
+}
+
+/** Multi-line text that commits on blur, so each edit is one undo step. */
+export function TextArea({ value, onCommit, rows = 4, ariaLabel }: TextAreaProps) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return <textarea aria-label={ariaLabel} rows={rows} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => draft !== value && onCommit(draft)} />;
+}

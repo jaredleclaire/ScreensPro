@@ -7,15 +7,16 @@ import { DeliveryView } from './views/DeliveryView';
 import { DesignView } from './views/DesignView';
 import { PatternsView } from './views/PatternsView';
 import { ScreensView } from './views/ScreensView';
+import { SpecView } from './views/SpecView';
 
 const TABS = [
   { id: 'screens', label: 'Screens' },
   { id: 'design', label: 'Design' },
   { id: 'delivery', label: 'Delivery' },
   { id: 'patterns', label: 'Patterns' },
+  { id: 'spec', label: 'Spec sheets' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
-const UPCOMING = ['Spec sheets'];
 
 export function App() {
   const { project, past, future, dispatch } = useStore();
@@ -65,11 +66,6 @@ export function App() {
           {TABS.map((t) => (
             <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
               {t.label}
-            </button>
-          ))}
-          {UPCOMING.map((t) => (
-            <button key={t} type="button" disabled title="Not built yet">
-              {t}
             </button>
           ))}
         </nav>
@@ -129,7 +125,7 @@ export function App() {
         </div>
       )}
 
-      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : <PatternsView />}
+      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : tab === 'patterns' ? <PatternsView /> : <SpecView />}
     </div>
   );
 }

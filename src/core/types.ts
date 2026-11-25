@@ -133,6 +133,24 @@ export interface Delivery {
   overrides: Record<string, DeliveryOverride>;
 }
 
+// ---------------------------------------------------------------- spec sheets
+
+export interface SpecField {
+  label: string;
+  value: string;
+}
+
+/** A printable delivery specification for content producers. */
+export interface SpecSheet {
+  id: string;
+  title: string;
+  deliveryId: string;
+  /** Free-form rows such as frame rate, codec and naming convention. */
+  fields: SpecField[];
+  notes: string;
+  show: { deliveryDiagram: boolean; designDiagram: boolean; screenList: boolean; pixelMap: boolean };
+}
+
 // ---------------------------------------------------------------- project
 
 export interface ProjectSettings extends ScaleContext {
@@ -150,4 +168,5 @@ export interface Project {
   groups: Group[];
   designRasters: DesignRaster[];
   deliveries: Delivery[];
+  specSheets: SpecSheet[];
 }

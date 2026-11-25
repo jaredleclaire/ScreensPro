@@ -14,7 +14,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Delivery packing, groups, pixel map (CSV) | Working (automatic packing only) |
 | ST maps: 32-bit float EXR, both directions | Working |
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
-| Delivery specification sheets | Not built |
+| Spec sheets: editable details, diagrams, pixel map, print to PDF | Working |
 
 ## Run
 
