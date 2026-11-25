@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState } from 'react';
+import { emptyProject, parseProject, serializeProject } from './core/project';
+import { UNITS, type Unit } from './core/units';
+import { useStore } from './state/store';
+import { NumberInput, TextInput } from './ui/fields';
+import { DesignView } from './views/DesignView';
+import { ScreensView } from './views/ScreensView';
+
+const TABS = [
+  { id: 'screens', label: 'Screens' },
+  { id: 'design', label: 'Design' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+const UPCOMING = ['Delivery', 'Spec sheets'];
+
+export function App() {
+  const { project, past, future, dispatch } = useStore();
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('screens');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { settings } = project;
+
+  // Undo / redo, except while typing (text fields keep their own undo).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
+      e.preventDefault();
+      dispatch({ type: e.shiftKey ? 'redo' : 'undo' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dispatch]);
+
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([serializeProject(project)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.name.trim().replace(/[^\w.-]+/g, '_') || 'project'}.screenspro.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const open = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      dispatch({ type: 'load', project: parseProject(await file.text()) });
+      setError(null);
+    } catch (e) {
+      setError(`Could not open ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  return (
+    <div className="app">
+      <header className="app-head">
+        <strong className="brand">ScreensPro</strong>
+        <TextInput className="project-name" ariaLabel="Project name" value={project.name} onCommit={(name) => dispatch({ type: 'rename', name })} />
+        <nav className="tabs" aria-label="Sections">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+          {UPCOMING.map((t) => (
+            <button key={t} type="button" disabled title="Not built yet">
+              {t}
+            </button>
+          ))}
+        </nav>
+        <span className="spacer" />
+        <button type="button" disabled={!past.length} onClick={() => dispatch({ type: 'undo' })}>
+          Undo
+        </button>
+        <button type="button" disabled={!future.length} onClick={() => dispatch({ type: 'redo' })}>
+          Redo
+        </button>
+        <span className="divider" />
+        <button type="button" title="Start an empty project (Undo restores this one)" onClick={() => dispatch({ type: 'load', project: emptyProject() })}>
+          New
+        </button>
+        <button type="button" onClick={() => fileInput.current?.click()}>
+          Open…
+        </button>
+        <button type="button" className="primary" onClick={save}>
+          Save
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            void open(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </header>
+
+      <div className="settings-bar">
+        <label className="inline" title="Default target pixel density. New design rasters start from it, and the Screens tab uses it for the Design column.">
+          Design density
+          <NumberInput className="short" ariaLabel="Design density" value={settings.density} min={0.001} onCommit={(density) => dispatch({ type: 'settings', patch: { density } })} />
+          <span>px per</span>
+          <UnitSelect ariaLabel="Density unit" value={settings.unit} onChange={(unit) => dispatch({ type: 'settings', patch: { unit } })} />
+        </label>
+        <label className="inline">
+          <input type="checkbox" checked={settings.roundToEven} onChange={(e) => dispatch({ type: 'settings', patch: { roundToEven: e.target.checked } })} />
+          Round to even pixels
+        </label>
+        <span className="spacer" />
+        <label className="inline">
+          Show sizes in
+          <UnitSelect ariaLabel="Display unit" value={settings.displayUnit} onChange={(displayUnit) => dispatch({ type: 'settings', patch: { displayUnit } })} />
+        </label>
+      </div>
+
+      {error && (
+        <div className="banner" role="alert">
+          {error}
+          <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => setError(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+
+      {tab === 'screens' ? <ScreensView /> : <DesignView />}
+    </div>
+  );
+}
+
+function UnitSelect({ value, onChange, ariaLabel }: { value: Unit; onChange: (unit: Unit) => void; ariaLabel: string }) {
+  return (
+    <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value as Unit)}>
+      {UNITS.map((u) => (
+        <option key={u}>{u}</option>
+      ))}
+    </select>
+  );
+}
