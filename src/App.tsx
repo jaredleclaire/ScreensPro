@@ -5,12 +5,14 @@ import { useStore } from './state/store';
 import { NumberInput, TextInput } from './ui/fields';
 import { DeliveryView } from './views/DeliveryView';
 import { DesignView } from './views/DesignView';
+import { PatternsView } from './views/PatternsView';
 import { ScreensView } from './views/ScreensView';
 
 const TABS = [
   { id: 'screens', label: 'Screens' },
   { id: 'design', label: 'Design' },
   { id: 'delivery', label: 'Delivery' },
+  { id: 'patterns', label: 'Patterns' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 const UPCOMING = ['Spec sheets'];
@@ -127,7 +129,7 @@ export function App() {
         </div>
       )}
 
-      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : <DeliveryView />}
+      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : <PatternsView />}
     </div>
   );
 }

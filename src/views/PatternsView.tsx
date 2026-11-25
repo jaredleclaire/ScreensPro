@@ -1,0 +1,186 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { zip } from '../core/zip';
+import { buildJobs, renderPng, slug, tooLarge, type JobKind, type JobOptions, type PatternJob } from '../render/jobs';
+import { DEFAULT_PATTERN, type PatternOptions } from '../render/pattern';
+import { useStore } from '../state/store';
+import { download } from '../ui/download';
+import { Field, NumberInput } from '../ui/fields';
+
+const SECTIONS: { kind: JobKind; title: string; empty: string }[] = [
+  { kind: 'native', title: 'Native', empty: 'Add screens on the Screens tab.' },
+  { kind: 'design', title: 'Design rasters', empty: 'Create a design raster on the Design tab.' },
+  { kind: 'delivery', title: 'Deliveries', empty: 'Create a delivery on the Delivery tab.' },
+];
+
+const PATTERN_TOGGLES: { key: keyof PatternOptions; label: string }[] = [
+  { key: 'checker', label: 'Tile checker' },
+  { key: 'tileNumbers', label: 'Tile numbers' },
+  { key: 'guides', label: 'Diagonals, cross and circle' },
+  { key: 'border', label: 'Edge outline' },
+  { key: 'labels', label: 'Name and sizes' },
+];
+
+export function PatternsView() {
+  const { project } = useStore();
+  const [options, setOptions] = useState<JobOptions>({
+    pattern: DEFAULT_PATTERN,
+    transparent: false,
+    version: 1,
+    include: { native: true, design: true, delivery: true, matte: false },
+  });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const jobs = useMemo(() => buildJobs(project, options), [project, options]);
+  const exportable = jobs.filter((j) => !tooLarge(j));
+  const setInclude = (key: keyof JobOptions['include'], value: boolean) => setOptions({ ...options, include: { ...options.include, [key]: value } });
+
+  const run = async (label: string, work: () => Promise<void>) => {
+    setBusy(label);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveOne = (job: PatternJob) => run(`Rendering ${job.title}…`, async () => download(job.fileName, await renderPng(job), 'image/png'));
+
+  const saveAll = () =>
+    run('Rendering…', async () => {
+      const files = [];
+      for (const [i, job] of exportable.entries()) {
+        setBusy(`Rendering ${i + 1} of ${exportable.length}: ${job.title}`);
+        // Yield so the progress text paints before the next image blocks the thread.
+        await new Promise((r) => setTimeout(r));
+        files.push({ name: `${job.kind}/${job.fileName}`, data: await renderPng(job) });
+      }
+      download(`${slug(project.name)}_patterns_v${String(options.version).padStart(2, '0')}.zip`, zip(files), 'application/zip');
+    });
+
+  return (
+    <div className="design-view">
+      <aside className="side wide" aria-label="Pattern options">
+        <div className="side-body">
+          <fieldset>
+            <legend>Images to make</legend>
+            {SECTIONS.map((s) => (
+              <label key={s.kind} className="check">
+                <input type="checkbox" checked={options.include[s.kind]} onChange={(e) => setInclude(s.kind, e.target.checked)} />
+                {s.title}
+              </label>
+            ))}
+            <label className="check">
+              <input type="checkbox" checked={options.include.matte} onChange={(e) => setInclude('matte', e.target.checked)} />
+              Mattes for rasters
+            </label>
+            <span className="field-hint">A matte is white where a screen is and black elsewhere.</span>
+          </fieldset>
+
+          <fieldset>
+            <legend>Pattern</legend>
+            {PATTERN_TOGGLES.map((t) => (
+              <label key={t.key} className="check">
+                <input type="checkbox" checked={options.pattern[t.key]} onChange={(e) => setOptions({ ...options, pattern: { ...options.pattern, [t.key]: e.target.checked } })} />
+                {t.label}
+              </label>
+            ))}
+            <label className="check">
+              <input type="checkbox" checked={options.transparent} onChange={(e) => setOptions({ ...options, transparent: e.target.checked })} />
+              Transparent around screens
+            </label>
+            <span className="field-hint">Each screen uses its own colour, the same in every image, so mappings can be checked by eye.</span>
+          </fieldset>
+
+          <Field label="Version" hint="Added to file names, for example _v01.">
+            <NumberInput value={options.version} integer min={0} onCommit={(version) => setOptions({ ...options, version })} />
+          </Field>
+
+          <button type="button" className="primary" disabled={!exportable.length || !!busy} onClick={saveAll}>
+            Download all {exportable.length} as ZIP
+          </button>
+          {busy && (
+            <span className="field-hint" role="status">
+              {busy}
+            </span>
+          )}
+        </div>
+      </aside>
+
+      <div className="patterns-main">
+        {error && (
+          <div className="banner" role="alert">
+            {error}
+            <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => setError(null)}>
+              ✕
+            </button>
+          </div>
+        )}
+        {SECTIONS.filter((s) => options.include[s.kind]).map((s) => {
+          const list = jobs.filter((j) => j.kind === s.kind);
+          return (
+            <section key={s.kind}>
+              <h3 className="gallery-heading">
+                {s.title} <span className="muted">{list.length}</span>
+              </h3>
+              {list.length === 0 ? (
+                <p className="muted">{s.empty}</p>
+              ) : (
+                <div className={`patterns ${s.kind}`}>
+                  {list.map((job) => (
+                    <PatternCard key={job.id} job={job} disabled={!!busy} onSave={() => saveOne(job)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+        {!Object.values(options.include).slice(0, 3).some(Boolean) && <p className="empty">Tick at least one kind of image on the left.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Preview box in CSS pixels; matches the card widths in styles.css so text is not shrunk twice. */
+const PREVIEW: Record<JobKind, { w: number; h: number }> = { native: { w: 300, h: 190 }, design: { w: 620, h: 300 }, delivery: { w: 620, h: 300 } };
+
+function PatternCard({ job, disabled, onSave }: { job: PatternJob; disabled: boolean; onSave: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const big = tooLarge(job);
+
+  // Draw the same pattern code scaled down, so the preview matches the export.
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext('2d');
+    if (!el || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const box = PREVIEW[job.kind];
+    const k = Math.min((box.w * dpr) / job.width, (box.h * dpr) / job.height, 1);
+    el.width = Math.max(1, Math.round(job.width * k));
+    el.height = Math.max(1, Math.round(job.height * k));
+    el.style.width = `${el.width / dpr}px`;
+    el.style.height = `${el.height / dpr}px`;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.clearRect(0, 0, job.width, job.height);
+    job.draw(ctx, 1 / k);
+  }, [job]);
+
+  return (
+    <figure className="pattern-card">
+      <div className="pattern-frame">
+        <canvas ref={canvas} role="img" aria-label={`Preview of ${job.title}`} />
+      </div>
+      <figcaption>
+        <span className="pattern-title">
+          <strong>{job.title}</strong> <span className="muted">{job.detail}</span>
+        </span>
+        <button type="button" disabled={disabled || big} title={big ? 'Too large for this browser to render' : job.fileName} onClick={onSave}>
+          {big ? 'Too large' : 'PNG'}
+        </button>
+      </figcaption>
+    </figure>
+  );
+}

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { newDelivery } from '../core/delivery';
+import { addScreens, newDesignRaster } from '../core/design';
+import { demoProject } from '../core/project';
+import { crc32, zip } from '../core/zip';
+import { buildJobs, slug, tooLarge, type JobOptions } from './jobs';
+import { DEFAULT_PATTERN, parseHex, tileGrid } from './pattern';
+
+const options: JobOptions = { pattern: DEFAULT_PATTERN, transparent: false, version: 3, include: { native: true, design: true, delivery: true, matte: true } };
+
+function project() {
+  const p = demoProject();
+  p.designRasters.push(addScreens(newDesignRaster('Main Design', p.settings), p.screens, p.screens.map((s) => s.id), 0));
+  p.deliveries.push(newDelivery('Full / all', p.designRasters[0].id));
+  return p;
+}
+
+describe('pattern helpers', () => {
+  it('uses real tiles for LED and square-ish cells otherwise', () => {
+    const p = demoProject();
+    expect(tileGrid(p.screens[0])).toEqual({ cols: 24, rows: 10 });
+    expect(tileGrid(p.screens[4])).toEqual({ cols: 14, rows: 8 }); // 16:9 projection
+    expect(tileGrid({ ...p.screens[4], pxW: 1080, pxH: 1920 } as typeof p.screens[4])).toEqual({ cols: 8, rows: 14 });
+  });
+  it('parses colours', () => {
+    expect(parseHex('#3b82f6')).toEqual([59, 130, 246]);
+    expect(parseHex('#fff')).toEqual([255, 255, 255]);
+    expect(parseHex('rebeccapurple')).toEqual([128, 128, 128]);
+  });
+  it('makes safe file names', () => {
+    expect(slug('IMAG left')).toBe('imag-left');
+    expect(slug(' Full / all ')).toBe('full-all');
+    expect(slug('///')).toBe('untitled');
+  });
+});
+
+describe('jobs', () => {
+  it('lists native, design and delivery images with mattes', () => {
+    const jobs = buildJobs(project(), options);
+    expect(jobs.filter((j) => j.kind === 'native')).toHaveLength(7);
+    expect(jobs.filter((j) => j.kind === 'design').map((j) => j.fileName)).toEqual(['main-design_design_6906x944_v03.png', 'main-design_design_matte_6906x944_v03.png']);
+    expect(jobs.filter((j) => j.kind === 'delivery').map((j) => j.matte)).toEqual([false, true]);
+    expect(jobs[0].fileName).toBe('upstage-wall_native_4608x1920_v03.png');
+    expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);
+  });
+  it('respects the include switches', () => {
+    const jobs = buildJobs(project(), { ...options, include: { native: false, design: true, delivery: false, matte: false } });
+    expect(jobs.map((j) => j.kind)).toEqual(['design']);
+  });
+  it('flags images too large to render', () => {
+    const [job] = buildJobs(project(), options);
+    expect(tooLarge(job)).toBe(false);
+    expect(tooLarge({ ...job, width: 20000 })).toBe(true);
+    expect(tooLarge({ ...job, width: 16384, height: 16384 })).toBe(true);
+  });
+});
+
+describe('zip', () => {
+  it('computes CRC-32', () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+    expect(crc32(new Uint8Array())).toBe(0);
+  });
+  it('writes a readable archive', () => {
+    const a = new TextEncoder().encode('hello');
+    const b = new Uint8Array([1, 2, 3]);
+    const out = zip([{ name: 'a.txt', data: a }, { name: 'dir/b.bin', data: b }]);
+    const view = new DataView(out.buffer);
+    expect(view.getUint32(0, true)).toBe(0x04034b50);
+    expect(out.length).toBe(30 + 5 + 5 + (30 + 9 + 3) + (46 + 5) + (46 + 9) + 22);
+
+    // End of central directory: two entries, pointing at a central header.
+    const end = out.length - 22;
+    expect(view.getUint32(end, true)).toBe(0x06054b50);
+    expect(view.getUint16(end + 10, true)).toBe(2);
+    const central = view.getUint32(end + 16, true);
+    expect(view.getUint32(central, true)).toBe(0x02014b50);
+    expect(view.getUint32(central + 16, true)).toBe(crc32(a));
+
+    // The second central entry points at the second local header, whose data follows its name.
+    const second = central + 46 + 5;
+    const local = view.getUint32(second + 42, true);
+    expect(view.getUint32(local, true)).toBe(0x04034b50);
+    expect([...out.slice(local + 30 + 9, local + 30 + 9 + 3)]).toEqual([1, 2, 3]);
+  });
+});

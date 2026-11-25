@@ -1,0 +1,159 @@
+import { layoutDelivery } from '../core/delivery';
+import { placeEntries, rasterSize } from '../core/design';
+import { nativeRes, pitchMm, sizeMm } from '../core/screen';
+import type { Project, Screen } from '../core/types';
+import { fromMm } from '../core/units';
+import { drawScreenPattern, type PatternOptions } from './pattern';
+
+export type JobKind = 'native' | 'design' | 'delivery';
+
+/** One image the generator can produce. */
+export interface PatternJob {
+  id: string;
+  kind: JobKind;
+  /** True for the black-and-white matte of a raster. */
+  matte: boolean;
+  title: string;
+  detail: string;
+  fileName: string;
+  width: number;
+  height: number;
+  /** Draw at full size into a context; `px` is one output pixel in pattern units. */
+  draw: (ctx: CanvasRenderingContext2D, px: number) => void;
+}
+
+export interface JobOptions {
+  pattern: PatternOptions;
+  /** Leave the area around screens transparent instead of black. */
+  transparent: boolean;
+  version: number;
+  include: { native: boolean; design: boolean; delivery: boolean; matte: boolean };
+}
+
+/** Lower-case, dash-separated, safe in any file system. */
+export const slug = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+
+/** A screen placed in a raster: unrotated size, where it goes, and whether it is turned 90 degrees clockwise. */
+interface Slot {
+  screen: Screen;
+  x: number;
+  y: number;
+  /** Size before rotation. */
+  w: number;
+  h: number;
+  rotated: boolean;
+  caption: string[];
+}
+
+function drawSlots(ctx: CanvasRenderingContext2D, px: number, width: number, height: number, slots: Slot[], o: JobOptions, matte: boolean): void {
+  if (matte || !o.transparent) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, width, height);
+  }
+  for (const s of slots) {
+    ctx.save();
+    if (s.rotated) {
+      // Placed size is h wide by w tall; the pattern's top edge runs down the right side.
+      ctx.translate(s.x + s.h, s.y);
+      ctx.rotate(Math.PI / 2);
+    } else ctx.translate(s.x, s.y);
+    ctx.beginPath();
+    ctx.rect(0, 0, s.w, s.h);
+    ctx.clip();
+    if (matte) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, s.w, s.h);
+    } else drawScreenPattern(ctx, s.screen, s.w, s.h, o.pattern, px, s.caption);
+    ctx.restore();
+  }
+}
+
+/** Every image the current project and options call for, in a stable order. */
+export function buildJobs(project: Project, o: JobOptions): PatternJob[] {
+  const jobs: PatternJob[] = [];
+  const v = `v${String(Math.max(0, Math.round(o.version))).padStart(2, '0')}`;
+  const unit = project.settings.displayUnit;
+  const res = (w: number, h: number) => `${w} × ${h}`;
+
+  if (o.include.native)
+    for (const screen of project.screens) {
+      const n = nativeRes(screen);
+      const mm = sizeMm(screen);
+      const physical = `${fromMm(mm.width, unit).toFixed(2)} × ${fromMm(mm.height, unit).toFixed(2)} ${unit} · ${pitchMm(screen).toFixed(2)} mm pitch`;
+      jobs.push({
+        id: `native:${screen.id}`,
+        kind: 'native',
+        matte: false,
+        title: screen.name,
+        detail: res(n.width, n.height),
+        fileName: `${slug(screen.name)}_native_${n.width}x${n.height}_${v}.png`,
+        width: n.width,
+        height: n.height,
+        draw: (ctx, px) => drawScreenPattern(ctx, screen, n.width, n.height, o.pattern, px, [`${res(n.width, n.height)} native`, physical]),
+      });
+    }
+
+  const raster = (id: string, kind: JobKind, name: string, width: number, height: number, slots: Slot[]) => {
+    const variants = [false, ...(o.include.matte ? [true] : [])];
+    for (const matte of variants)
+      jobs.push({
+        id: `${id}${matte ? ':matte' : ''}`,
+        kind,
+        matte,
+        title: matte ? `${name} matte` : name,
+        detail: `${res(width, height)} · ${slots.length} ${slots.length === 1 ? 'screen' : 'screens'}`,
+        fileName: `${slug(name)}_${kind}${matte ? '_matte' : ''}_${width}x${height}_${v}.png`,
+        width,
+        height,
+        draw: (ctx, px) => drawSlots(ctx, px, width, height, slots, o, matte),
+      });
+  };
+
+  if (o.include.design)
+    for (const r of project.designRasters) {
+      const placed = placeEntries(r, project.screens);
+      if (!placed.length) continue;
+      const size = rasterSize(r, placed);
+      const slots = placed.map((p): Slot => {
+        const n = nativeRes(p.screen);
+        return { screen: p.screen, x: p.x, y: p.y, w: p.width, h: p.height, rotated: false, caption: [`${res(p.width, p.height)} design`, `${res(n.width, n.height)} native`] };
+      });
+      raster(`design:${r.id}`, 'design', r.name, size.width, size.height, slots);
+    }
+
+  if (o.include.delivery)
+    for (const d of project.deliveries) {
+      const layout = layoutDelivery(project, d);
+      if (!layout || !layout.regions.length) continue;
+      const slots = layout.regions.map((g): Slot => {
+        const w = g.rotated ? g.dst.height : g.dst.width;
+        const h = g.rotated ? g.dst.width : g.dst.height;
+        const n = nativeRes(g.screen);
+        const first = g.source === 'native' ? `${res(w, h)} native` : `${res(w, h)} design`;
+        return { screen: g.screen, x: g.dst.x, y: g.dst.y, w, h, rotated: g.rotated, caption: [first, g.source === 'native' ? `design ${res(g.src.width, g.src.height)}` : `${res(n.width, n.height)} native`] };
+      });
+      raster(`delivery:${d.id}`, 'delivery', d.name, layout.size.width, layout.size.height, slots);
+    }
+
+  return jobs;
+}
+
+/** Largest canvas side and area browsers reliably allocate. */
+export const MAX_SIDE = 16384;
+export const MAX_AREA = 268_000_000;
+
+export const tooLarge = (job: PatternJob) => job.width > MAX_SIDE || job.height > MAX_SIDE || job.width * job.height > MAX_AREA;
+
+/** Render a job at full size to PNG bytes. */
+export async function renderPng(job: PatternJob): Promise<Uint8Array<ArrayBuffer>> {
+  if (tooLarge(job)) throw new Error(`${job.title} is ${job.width} × ${job.height}, which is larger than this browser can render`);
+  const canvas = document.createElement('canvas');
+  canvas.width = job.width;
+  canvas.height = job.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create a drawing surface');
+  job.draw(ctx, 1);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error(`Could not encode ${job.title} as PNG`);
+  return new Uint8Array(await blob.arrayBuffer());
+}

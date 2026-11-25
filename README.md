@@ -13,7 +13,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Design raster editor: drag, snap, align, per-screen scaling | Working |
 | Delivery packing, groups, pixel map (CSV) | Working (automatic packing only) |
 | ST maps (EXR) | Not built |
-| Pattern generator (native / design / delivery PNGs) | Not built |
+| Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
 | Delivery specification sheets | Not built |
 
 ## Run

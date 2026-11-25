@@ -1,0 +1,137 @@
+import { nativeRes } from '../core/screen';
+import type { Screen } from '../core/types';
+
+export interface PatternOptions {
+  /** Alternate two shades per tile; off gives a flat fill. */
+  checker: boolean;
+  /** Column,row number in each tile. */
+  tileNumbers: boolean;
+  /** Corner-to-corner diagonals, centre cross and circle, for checking geometry. */
+  guides: boolean;
+  /** One-pixel white outline on the outermost pixels. */
+  border: boolean;
+  /** Screen name and sizes. */
+  labels: boolean;
+}
+
+export const DEFAULT_PATTERN: PatternOptions = { checker: true, tileNumbers: true, guides: true, border: true, labels: true };
+
+/** Cells of the pattern: real tiles for LED, otherwise roughly square cells eight rows high. */
+export function tileGrid(screen: Screen): { cols: number; rows: number } {
+  if (screen.kind === 'led') return { cols: Math.max(1, Math.round(screen.cols)), rows: Math.max(1, Math.round(screen.rows)) };
+  const { width, height } = nativeRes(screen);
+  const rows = width >= height ? 8 : Math.max(1, Math.round((8 * height) / width));
+  const cols = width >= height ? Math.max(1, Math.round((8 * width) / height)) : 8;
+  return { cols, rows };
+}
+
+/** Parse #rgb or #rrggbb; anything else falls back to mid grey. */
+export function parseHex(color: string): [number, number, number] {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return [128, 128, 128];
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+const rgb = (c: [number, number, number], scale = 1) => `rgb(${c.map((v) => Math.round(v * scale)).join(',')})`;
+
+/**
+ * Draw one screen's test pattern into the rectangle (0, 0, w, h) of the
+ * current transform. The caller positions, rotates and clips.
+ *
+ * `px` is the size of one output pixel in pattern units (1 at full size,
+ * larger in a scaled-down preview), so hairlines stay visible when previewed.
+ */
+export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen, w: number, h: number, o: PatternOptions, px: number, caption: string[]): void {
+  const base = parseHex(screen.color);
+  const { cols, rows } = tileGrid(screen);
+  const line = Math.max(1, px);
+  // Cell edges land on whole pixels so the checker is sharp.
+  const cx = (c: number) => Math.round((c * w) / cols);
+  const cy = (r: number) => Math.round((r * h) / rows);
+
+  ctx.fillStyle = rgb(base);
+  ctx.fillRect(0, 0, w, h);
+  if (o.checker) {
+    ctx.fillStyle = rgb(base, 0.5);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) if ((c + r) % 2 === 1) ctx.fillRect(cx(c), cy(r), cx(c + 1) - cx(c), cy(r + 1) - cy(r));
+  }
+
+  if (o.tileNumbers) {
+    const size = Math.min(w / cols, h / rows) * 0.28;
+    if (size / px >= 7) {
+      ctx.font = `500 ${Math.min(size, 28 * px)}px system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      const inset = Math.min(size, 28 * px) * 0.35;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) ctx.fillText(`${c + 1},${r + 1}`, cx(c) + inset, cy(r) + inset);
+    }
+  }
+
+  if (o.guides) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, h);
+    ctx.moveTo(w, 0);
+    ctx.lineTo(0, h);
+    ctx.moveTo(w / 2, 0);
+    ctx.lineTo(w / 2, h);
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (o.border) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, line);
+    ctx.fillRect(0, h - line, w, line);
+    ctx.fillRect(0, 0, line, h);
+    ctx.fillRect(w - line, 0, line, h);
+  }
+
+  if (o.labels) drawLabel(ctx, [screen.name, ...caption], w, h, px);
+}
+
+/** Centred title with smaller lines beneath, turned to run along tall narrow screens. */
+function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h: number, px: number): void {
+  const vertical = h > w * 1.5;
+  const W = vertical ? h : w;
+  const H = vertical ? w : h;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  if (vertical) ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+
+  const font = (size: number) => `700 ${size}px system-ui, sans-serif`;
+  let size = H * 0.22;
+  ctx.font = font(size);
+  const fit = (W * 0.86) / Math.max(1, ctx.measureText(lines[0]).width);
+  if (fit < 1) size *= fit;
+
+  // Drop the smaller lines, then everything, as the screen gets too small to read them.
+  const sub = size * 0.42;
+  const shown = sub / px >= 6 ? lines : size / px >= 7 ? lines.slice(0, 1) : [];
+  const heights = shown.map((_, i) => (i === 0 ? size : sub) * 1.25);
+  let y = -heights.reduce((a, b) => a + b, 0) / 2;
+  shown.forEach((text, i) => {
+    const s = i === 0 ? size : sub;
+    ctx.font = font(s);
+    ctx.lineWidth = s * 0.14;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillStyle = '#fff';
+    y += heights[i] / 2;
+    ctx.strokeText(text, 0, y, W * 0.94);
+    ctx.fillText(text, 0, y, W * 0.94);
+    y += heights[i] / 2;
+  });
+  ctx.restore();
+}
