@@ -12,7 +12,12 @@ export interface PatternOptions {
   border: boolean;
   /** Screen name and sizes. */
   labels: boolean;
+  /** CSS font family for all pattern text. The font must already be loaded. */
+  fontFamily?: string;
 }
+
+/** Used when no family is given. The app passes the bundled pattern font. */
+export const DEFAULT_FONT = 'ui-monospace, monospace';
 
 export const DEFAULT_PATTERN: PatternOptions = { checker: true, tileNumbers: true, guides: true, border: true, labels: true };
 
@@ -61,7 +66,7 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
   if (o.tileNumbers) {
     const size = Math.min(w / cols, h / rows) * 0.28;
     if (size / px >= 7) {
-      ctx.font = `500 ${Math.min(size, 28 * px)}px system-ui, sans-serif`;
+      ctx.font = `500 ${Math.min(size, 28 * px)}px ${o.fontFamily ?? DEFAULT_FONT}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
@@ -96,11 +101,12 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
     ctx.fillRect(w - line, 0, line, h);
   }
 
-  if (o.labels) drawLabel(ctx, [screen.name, ...caption], w, h, px);
+  // Labels are set in capitals throughout.
+  if (o.labels) drawLabel(ctx, [screen.name, ...caption].map((line) => line.toUpperCase()), w, h, px, o.fontFamily ?? DEFAULT_FONT);
 }
 
 /** Centred title with smaller lines beneath, turned to run along tall narrow screens. */
-function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h: number, px: number): void {
+function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h: number, px: number, family: string): void {
   const vertical = h > w * 1.5;
   const W = vertical ? h : w;
   const H = vertical ? w : h;
@@ -111,7 +117,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h:
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
 
-  const font = (size: number) => `700 ${size}px system-ui, sans-serif`;
+  const font = (size: number) => `700 ${size}px ${family}`;
   let size = H * 0.22;
   ctx.font = font(size);
   const fit = (W * 0.86) / Math.max(1, ctx.measureText(lines[0]).width);

@@ -69,3 +69,7 @@ src/ui/      Shared input components.
 ```
 
 Physical dimensions are stored in millimetres. The project file schema is defined in `src/core/types.ts`.
+
+## Fonts
+
+Pattern text is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/), bundled with the app so patterns render identically on every machine. JetBrains Mono is licensed under the SIL Open Font License 1.1; the licence text ships in `node_modules/@fontsource/jetbrains-mono/LICENSE`.

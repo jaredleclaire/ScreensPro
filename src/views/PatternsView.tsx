@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zip } from '../core/zip';
+import { ensurePatternFont, PATTERN_FONT } from '../render/font';
 import { buildJobs, renderPng, slug, tooLarge, type JobKind, type JobOptions, type PatternJob } from '../render/jobs';
 import { DEFAULT_PATTERN, type PatternOptions } from '../render/pattern';
 import { useStore } from '../state/store';
@@ -12,7 +13,7 @@ const SECTIONS: { kind: JobKind; title: string; empty: string }[] = [
   { kind: 'delivery', title: 'Deliveries', empty: 'Create a delivery on the Delivery tab.' },
 ];
 
-const PATTERN_TOGGLES: { key: keyof PatternOptions; label: string }[] = [
+const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily'>; label: string }[] = [
   { key: 'checker', label: 'Tile checker' },
   { key: 'tileNumbers', label: 'Tile numbers' },
   { key: 'guides', label: 'Diagonals, cross and circle' },
@@ -23,7 +24,7 @@ const PATTERN_TOGGLES: { key: keyof PatternOptions; label: string }[] = [
 export function PatternsView() {
   const { project } = useStore();
   const [options, setOptions] = useState<JobOptions>({
-    pattern: DEFAULT_PATTERN,
+    pattern: { ...DEFAULT_PATTERN, fontFamily: PATTERN_FONT },
     transparent: false,
     version: 1,
     include: { native: true, design: true, delivery: true, matte: false },
@@ -32,6 +33,17 @@ export function PatternsView() {
   const [error, setError] = useState<string | null>(null);
 
   const jobs = useMemo(() => buildJobs(project, options), [project, options]);
+
+  // Previews are drawn once the pattern font (and the subsets the screen names need) has loaded.
+  const fontText = useMemo(() => project.screens.map((s) => s.name).join(''), [project.screens]);
+  const [fontReady, setFontReady] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void ensurePatternFont(fontText).then(() => live && setFontReady(fontText));
+    return () => {
+      live = false;
+    };
+  }, [fontText]);
   const exportable = jobs.filter((j) => !tooLarge(j));
   const setInclude = (key: keyof JobOptions['include'], value: boolean) => setOptions({ ...options, include: { ...options.include, [key]: value } });
 
@@ -47,10 +59,15 @@ export function PatternsView() {
     }
   };
 
-  const saveOne = (job: PatternJob) => run(`Rendering ${job.title}…`, async () => download(job.fileName, await renderPng(job), 'image/png'));
+  const saveOne = (job: PatternJob) =>
+    run(`Rendering ${job.title}…`, async () => {
+      await ensurePatternFont(fontText);
+      download(job.fileName, await renderPng(job), 'image/png');
+    });
 
   const saveAll = () =>
     run('Rendering…', async () => {
+      await ensurePatternFont(fontText);
       const files = [];
       for (const [i, job] of exportable.entries()) {
         setBusy(`Rendering ${i + 1} of ${exportable.length}: ${job.title}`);
@@ -131,7 +148,7 @@ export function PatternsView() {
               ) : (
                 <div className={`patterns ${s.kind}`}>
                   {list.map((job) => (
-                    <PatternCard key={job.id} job={job} disabled={!!busy} onSave={() => saveOne(job)} />
+                    <PatternCard key={job.id} job={job} ready={fontReady === fontText} disabled={!!busy} onSave={() => saveOne(job)} />
                   ))}
                 </div>
               )}
@@ -147,7 +164,7 @@ export function PatternsView() {
 /** Preview box in CSS pixels; matches the card widths in styles.css so text is not shrunk twice. */
 const PREVIEW: Record<JobKind, { w: number; h: number }> = { native: { w: 300, h: 190 }, design: { w: 620, h: 300 }, delivery: { w: 620, h: 300 } };
 
-function PatternCard({ job, disabled, onSave }: { job: PatternJob; disabled: boolean; onSave: () => void }) {
+function PatternCard({ job, ready, disabled, onSave }: { job: PatternJob; ready: boolean; disabled: boolean; onSave: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const big = tooLarge(job);
 
@@ -155,7 +172,7 @@ function PatternCard({ job, disabled, onSave }: { job: PatternJob; disabled: boo
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext('2d');
-    if (!el || !ctx) return;
+    if (!el || !ctx || !ready) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const box = PREVIEW[job.kind];
     const k = Math.min((box.w * dpr) / job.width, (box.h * dpr) / job.height, 1);
@@ -166,7 +183,7 @@ function PatternCard({ job, disabled, onSave }: { job: PatternJob; disabled: boo
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.clearRect(0, 0, job.width, job.height);
     job.draw(ctx, 1 / k);
-  }, [job]);
+  }, [job, ready]);
 
   return (
     <figure className="pattern-card">
