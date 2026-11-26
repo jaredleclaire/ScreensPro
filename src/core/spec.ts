@@ -14,7 +14,9 @@ export const FIELD_HINTS: Record<string, string> = {
   'Color Space': 'e.g. Rec. 709, gamma 2.4',
   Alpha: 'e.g. none, straight, premultiplied',
   Audio: 'e.g. none, embedded 48 kHz stereo',
+  Contact: 'e.g. name@example.com',
   Method: 'e.g. file transfer link, shared drive',
+  'Deliver To': 'e.g. https://portal.example.com/upload',
   'File Naming': 'e.g. SHOW_cue_template_v001.mov',
   Versioning: 'e.g. v001, v002 per revision',
 };
@@ -53,6 +55,39 @@ export function newSpecSheet(title: string, deliveryIds: string[]): SpecSheet {
 
 /** Rows that print: both a label and a value. */
 export const filledFields = (fields: SpecField[]) => fields.filter((f) => f.label.trim() && f.value.trim());
+
+/** A run of sheet text: plain, or a web or email address with the href it links to. */
+export interface TextRun {
+  text: string;
+  href?: string;
+}
+
+const EMAIL = /^[a-z0-9][\w.+-]*@[\w-]+(?:\.[\w-]+)+$/i;
+/** An email address, or a web address. Email comes first so "name@www.example.com" is read as one. */
+const URL = /[a-z0-9][\w.+-]*@[\w-]+(?:\.[\w-]+)+|\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+const TRAILING = /[.,;:!?'’]+$/;
+const OPENER: Record<string, string> = { ')': '(', ']': '[' };
+const count = (s: string, c: string) => s.split(c).length - 1;
+
+/**
+ * Split text into plain runs and addresses, so the sheet can print addresses as links.
+ * Web addresses count when they are http(s) or start "www."; email addresses link to mailto. Punctuation that ends the sentence
+ * around an address, or closes a bracket opened before it, stays out of the link.
+ */
+export function linkify(text: string): TextRun[] {
+  const out: TextRun[] = [];
+  let at = 0;
+  for (const m of text.matchAll(URL)) {
+    let url = m[0].replace(TRAILING, '');
+    while (OPENER[url.at(-1)!] && count(url, url.at(-1)!) > count(url, OPENER[url.at(-1)!])) url = url.slice(0, -1).replace(TRAILING, '');
+    if (!/[^/.]/.test(url.replace(/^(https?:\/\/|www\.)/i, ''))) continue;
+    if (m.index > at) out.push({ text: text.slice(at, m.index) });
+    out.push({ text: url, href: EMAIL.test(url) ? `mailto:${url}` : /^www\./i.test(url) ? `https://${url}` : url });
+    at = m.index + url.length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
 
 /** Generated blocks always print; a text block prints once it has a filled row or some prose. */
 export const blockPrints = (b: SpecBlock) => b.kind !== 'text' || filledFields(b.fields).length > 0 || b.body.trim() !== '';

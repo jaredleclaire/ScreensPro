@@ -25,6 +25,7 @@
 .sheet-facts dt { color: var(--ink-2); }
 .sheet-facts dd { margin: 0; overflow-wrap: anywhere; }
 .sheet-notes { margin: 0; white-space: pre-wrap; }
+.sheet a { color: #1552b8; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .sheet-caption { margin: 6px 0 0; color: var(--ink-2); font-size: 11px; }
 .sheet-diagram { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .diagram-bg { fill: #f3f4f6; stroke: var(--ink-2); }

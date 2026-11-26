@@ -4,7 +4,7 @@ import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
 import type { Rect } from '../core/design';
 import { sceneFor } from '../core/scene';
 import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
-import { blockPrints, designSections, filledFields, screensInUse, specFacts, type DesignSection } from '../core/spec';
+import { blockPrints, designSections, filledFields, linkify, screensInUse, specFacts, type DesignSection } from '../core/spec';
 import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecSheet } from '../core/types';
 import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
 import { coordText, OriginMark } from './OriginMark';
@@ -103,6 +103,23 @@ function ViewerSection({ title, scene, unplaced }: { title: string; scene: Viewe
   );
 }
 
+/** Text with any web addresses in it made into links. They open in a new tab, so a click never replaces the sheet. */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {linkify(text).map((run, i) =>
+        run.href ? (
+          <a key={i} href={run.href} target="_blank" rel="noopener noreferrer">
+            {run.text}
+          </a>
+        ) : (
+          run.text
+        ),
+      )}
+    </>
+  );
+}
+
 function Facts({ rows }: { rows: { label: string; value: string }[] }) {
   if (!rows.length) return null;
   return (
@@ -110,7 +127,9 @@ function Facts({ rows }: { rows: { label: string; value: string }[] }) {
       {rows.map((f, i) => (
         <div key={i}>
           <dt>{f.label}</dt>
-          <dd>{f.value}</dd>
+          <dd>
+            <Linked text={f.value} />
+          </dd>
         </div>
       ))}
     </dl>
@@ -122,7 +141,11 @@ function TextSection({ block }: { block: TextBlock }) {
     <>
       <h2>{block.title}</h2>
       <Facts rows={filledFields(block.fields)} />
-      {block.body.trim() && <p className="sheet-notes">{block.body}</p>}
+      {block.body.trim() && (
+        <p className="sheet-notes">
+          <Linked text={block.body} />
+        </p>
+      )}
     </>
   );
 }

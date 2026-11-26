@@ -58,4 +58,15 @@ describe('HTML spec export', () => {
     expect(html).not.toContain('data-viewer');
     expect(html).not.toContain('<script');
   });
+
+  it('prints web addresses in text sections as links', () => {
+    const p = project();
+    const delivery = p.specSheets[0].blocks.find((b) => b.title === 'Delivery')!;
+    if (delivery.kind !== 'text') throw new Error('expected a text section');
+    delivery.fields.find((f) => f.label === 'Deliver To')!.value = 'https://portal.example.com/up?a=1&b=2';
+    delivery.body = 'Help: www.example.com/help.';
+    const html = specHtml(p, p.specSheets[0]);
+    expect(html).toContain('<a href="https://portal.example.com/up?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">https://portal.example.com/up?a=1&amp;b=2</a>');
+    expect(html).toContain('Help: <a href="https://www.example.com/help" target="_blank" rel="noopener noreferrer">www.example.com/help</a>.');
+  });
 });

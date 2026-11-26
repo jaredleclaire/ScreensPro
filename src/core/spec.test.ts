@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutDelivery, newDelivery } from './delivery';
 import { addScreens, newDesignRaster } from './design';
 import { demoProject, parseProject, serializeProject } from './project';
-import { blockPrints, designSections, keepDeliveries, moveItem, newSpecSheet, screensInUse, specFacts, textBlock } from './spec';
+import { blockPrints, designSections, keepDeliveries, linkify, moveItem, newSpecSheet, screensInUse, specFacts, textBlock } from './spec';
 
 function project() {
   const p = demoProject();
@@ -122,5 +122,24 @@ describe('spec sheets', () => {
     expect(sheet.show).toEqual({ deliveryDiagram: true, pixelMap: true });
     raw.specSheets[0].show.designDiagram = true;
     expect(parseProject(JSON.stringify(raw)).specSheets[0].blocks.map((b) => b.kind)).toEqual(['text', 'screens', 'designs', 'templates']);
+  });
+
+  it('finds web addresses in text', () => {
+    expect(linkify('HAP Q')).toEqual([{ text: 'HAP Q' }]);
+    expect(linkify('https://portal.example.com/upload?job=12')).toEqual([{ text: 'https://portal.example.com/upload?job=12', href: 'https://portal.example.com/upload?job=12' }]);
+    // Sentence punctuation and a bracket opened outside the address stay out of the link.
+    expect(linkify('Upload at www.example.com/drop, then email us (see http://a.co/x_(1)).')).toEqual([
+      { text: 'Upload at ' },
+      { text: 'www.example.com/drop', href: 'https://www.example.com/drop' },
+      { text: ', then email us (see ' },
+      { text: 'http://a.co/x_(1)', href: 'http://a.co/x_(1)' },
+      { text: ').' },
+    ]);
+    // Email addresses link to mailto; one inside a web address is part of that address.
+    expect(linkify('Ask Sam (sam.lee+show@example.co.uk).')).toEqual([{ text: 'Ask Sam (' }, { text: 'sam.lee+show@example.co.uk', href: 'mailto:sam.lee+show@example.co.uk' }, { text: ').' }]);
+    expect(linkify('https://user@host.example/a')).toEqual([{ text: 'https://user@host.example/a', href: 'https://user@host.example/a' }]);
+    expect(linkify('@handle or 2 @ 59.94')).toEqual([{ text: '@handle or 2 @ 59.94' }]);
+    // Other schemes, and a scheme with nothing after it, are left as text.
+    expect(linkify('javascript:alert(1) ftp://x.y https:// www.')).toEqual([{ text: 'javascript:alert(1) ftp://x.y https:// www.' }]);
   });
 });
