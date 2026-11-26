@@ -37,6 +37,16 @@ npm test
 
 `npm run build` writes a static site to `dist/` that can be served from any static host or sub-path.
 
+## Website
+
+The site for screenspro.app (home page, scrolling workflow explainer and documentation) lives in `website/`. See `website/README.md`.
+
+```bash
+npm run site:dev
+```
+
+`npm run site:build` builds the app and the site into `website/dist/`, with the app at `/app/`.
+
 ## Concepts
 
 - **Screen**: an LED wall (tile spec × tile count), projection surface or monitor, with a native resolution and a physical size.
