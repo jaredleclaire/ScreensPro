@@ -1,9 +1,11 @@
 import { alignRects, applyPositions, arrangeRow, coverage, removeScreens, type AlignEdge, type Placed } from '../core/design';
 import { nativeRes, sizeMm } from '../core/screen';
+import { describeScale } from '../core/scale';
 import type { DesignRaster, ScaleSpec, Size } from '../core/types';
-import { MM_PER_UNIT, UNITS, type Unit } from '../core/units';
+import { MM_PER_UNIT } from '../core/units';
 import { Field, NumberInput, TextInput } from '../ui/fields';
 import { fmtInt, fmtPercent, fmtRes } from './rows';
+import { ScaleFields, UnitSelect } from './ScaleFields';
 
 interface Props {
   raster: DesignRaster;
@@ -68,7 +70,7 @@ function RasterPanel({ raster, rects, size, issues, setRaster, onDelete }: Props
             <input type="checkbox" checked={raster.roundToEven} onChange={(e) => patch({ roundToEven: e.target.checked })} />
             Round to even pixels
           </label>
-          <span className="field-hint">Applies to every screen that does not override its scaling. Positions are not changed.</span>
+          <span className="field-hint">Applies to screens scaled by the default density. Screens with their own density, native, manual or factor scaling keep it. Positions are not changed.</span>
         </fieldset>
 
         <fieldset>
@@ -102,15 +104,8 @@ function RasterPanel({ raster, rects, size, issues, setRaster, onDelete }: Props
 
 // ---------------------------------------------------------------- one screen
 
-type ModeChoice = 'inherit' | 'native' | 'density' | 'manual' | 'factor';
-
-const choiceOf = (scale: ScaleSpec | undefined): ModeChoice =>
-  !scale || (scale.mode === 'density' && scale.density === undefined) ? 'inherit' : scale.mode;
-
 function EntryPanel({ raster, rect, setRaster, onSelect }: Props & { rect: Placed }) {
   const { entry, screen } = rect;
-  const scale = entry.scale;
-  const choice = choiceOf(scale);
   const native = nativeRes(screen);
 
   const patchEntry = (p: { x?: number; y?: number; scale?: ScaleSpec | undefined }) =>
@@ -123,20 +118,6 @@ function EntryPanel({ raster, rect, setRaster, onSelect }: Props & { rect: Place
         return next;
       }),
     });
-
-  const setChoice = (c: ModeChoice) => {
-    const keep = scale && scale.mode !== 'native' && scale.preserveAspect ? { preserveAspect: true } : {};
-    if (c === 'inherit') patchEntry({ scale: keep.preserveAspect ? { mode: 'density', ...keep } : undefined });
-    if (c === 'native') patchEntry({ scale: { mode: 'native' } });
-    if (c === 'density') patchEntry({ scale: { mode: 'density', density: raster.density, unit: raster.unit, ...keep } });
-    if (c === 'manual') patchEntry({ scale: { mode: 'manual', width: rect.width, height: rect.height, ...keep } });
-    if (c === 'factor') patchEntry({ scale: { mode: 'factor', factor: Number((rect.width / native.width).toFixed(4)), ...keep } });
-  };
-
-  // Options shared by every mode except native. "inherit" is stored as a density spec with no density.
-  const opts = scale && scale.mode !== 'native' ? scale : null;
-  const setOpt = (p: { roundToEven?: boolean; preserveAspect?: boolean }) =>
-    patchEntry({ scale: { ...(opts ?? { mode: 'density' as const }), ...p } });
 
   const ppi = rect.width / (sizeMm(screen).width / MM_PER_UNIT.in);
 
@@ -175,62 +156,16 @@ function EntryPanel({ raster, rect, setRaster, onSelect }: Props & { rect: Place
 
         <fieldset>
           <legend>Scaling</legend>
-          <Field label="Mode">
-            <select value={choice} onChange={(e) => setChoice(e.target.value as ModeChoice)}>
-              <option value="inherit">
-                Raster density ({raster.density} px/{raster.unit})
-              </option>
-              <option value="density">Custom density</option>
-              <option value="native">Native (bypass)</option>
-              <option value="manual">Manual</option>
-              <option value="factor">Factor</option>
-            </select>
-          </Field>
-
-          {scale?.mode === 'density' && choice === 'density' && (
-            <div className="pair">
-              <Field label="Pixels per unit">
-                <NumberInput value={scale.density ?? raster.density} min={0.001} onCommit={(density) => patchEntry({ scale: { ...scale, density } })} />
-              </Field>
-              <Field label="Unit">
-                <UnitSelect value={scale.unit ?? raster.unit} onChange={(unit) => patchEntry({ scale: { ...scale, unit } })} />
-              </Field>
-            </div>
-          )}
-          {scale?.mode === 'manual' && (
-            <div className="pair">
-              <Field label="Width">
-                <NumberInput value={scale.width} integer min={1} onCommit={(width) => patchEntry({ scale: { ...scale, width } })} />
-              </Field>
-              <Field label="Height" hint={scale.preserveAspect ? 'Set by the aspect lock' : undefined}>
-                {scale.preserveAspect ? (
-                  <input value={rect.height} disabled aria-label="Height" />
-                ) : (
-                  <NumberInput value={scale.height} integer min={1} onCommit={(height) => patchEntry({ scale: { ...scale, height } })} />
-                )}
-              </Field>
-            </div>
-          )}
-          {scale?.mode === 'factor' && (
-            <Field label="Factor" hint="Multiplies the native resolution.">
-              <NumberInput value={scale.factor} min={0.0001} onCommit={(factor) => patchEntry({ scale: { ...scale, factor } })} />
-            </Field>
-          )}
-
-          {choice !== 'native' && (
-            <>
-              <label className="check">
-                <input type="checkbox" checked={opts?.preserveAspect ?? false} onChange={(e) => setOpt({ preserveAspect: e.target.checked })} />
-                Lock to native aspect ratio
-              </label>
-              {choice !== 'inherit' && (
-                <label className="check">
-                  <input type="checkbox" checked={opts?.roundToEven ?? raster.roundToEven} onChange={(e) => setOpt({ roundToEven: e.target.checked })} />
-                  Round to even pixels
-                </label>
-              )}
-            </>
-          )}
+          <ScaleFields
+            scale={entry.scale}
+            onChange={(scale) => patchEntry({ scale })}
+            ctx={raster}
+            native={native}
+            resolved={rect}
+            fallbackLabel={`Screen setting (${describeScale(screen.scale, raster)})`}
+            inheritLabel={`Raster density (${raster.density} px/${raster.unit})`}
+          />
+          <span className="field-hint">Screen setting follows the scaling chosen on the Screens tab. Any other mode applies in this raster only.</span>
         </fieldset>
       </div>
       <footer className="inspector-foot">
@@ -308,15 +243,5 @@ function MultiPanel({ raster, selected, gap, setRaster, onSelect }: Props & { se
         </button>
       </footer>
     </>
-  );
-}
-
-function UnitSelect({ value, onChange }: { value: Unit; onChange: (unit: Unit) => void }) {
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value as Unit)}>
-      {UNITS.map((u) => (
-        <option key={u}>{u}</option>
-      ))}
-    </select>
   );
 }

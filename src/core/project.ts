@@ -1,6 +1,6 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
 import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SpecBlock, type SpecField, type SpecSheet } from './types';
-import { MM_PER_UNIT, UNITS } from './units';
+import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
 
@@ -88,6 +88,22 @@ const parsePlacement = (raw: Record<string, unknown>): Placement => {
   return { x: n(raw.x), y: n(raw.y), z: n(raw.z), rotX: n(raw.rotX), rotY: n(raw.rotY), rotZ: n(raw.rotZ) };
 };
 
+/** A scale spec with every field it needs, or undefined. Unusable specs fall back to the default. */
+function parseScale(raw: unknown): ScaleSpec | undefined {
+  if (!isObj(raw)) return undefined;
+  if (raw.mode === 'native') return { mode: 'native' };
+  const pos = (v: unknown): v is number => isNum(v) && v > 0;
+  const opts = {
+    ...(typeof raw.roundToEven === 'boolean' ? { roundToEven: raw.roundToEven } : {}),
+    ...(typeof raw.preserveAspect === 'boolean' ? { preserveAspect: raw.preserveAspect } : {}),
+  };
+  if (raw.mode === 'density')
+    return { mode: 'density', ...(pos(raw.density) ? { density: raw.density } : {}), ...(UNITS.includes(raw.unit as never) ? { unit: raw.unit as Unit } : {}), ...opts };
+  if (raw.mode === 'manual' && pos(raw.width) && pos(raw.height)) return { mode: 'manual', width: raw.width, height: raw.height, ...opts };
+  if (raw.mode === 'factor' && pos(raw.factor)) return { mode: 'factor', factor: raw.factor, ...opts };
+  return undefined;
+}
+
 function parseScreen(raw: unknown, i: number): Screen {
   const where = `screens[${i}]`;
   if (!isObj(raw)) throw new Error(`${where} is not an object`);
@@ -98,6 +114,7 @@ function parseScreen(raw: unknown, i: number): Screen {
     color: typeof raw.color === 'string' ? raw.color : PALETTE[i % PALETTE.length],
     notes: typeof raw.notes === 'string' ? raw.notes : '',
     ...(isObj(raw.placement) ? { placement: parsePlacement(raw.placement) } : {}),
+    ...(parseScale(raw.scale) ? { scale: parseScale(raw.scale) } : {}),
   };
   const need = (o: Record<string, unknown>, keys: string[], at: string) => {
     for (const k of keys) if (!isNum(o[k])) throw new Error(`${at}.${k} must be a number`);
@@ -120,8 +137,6 @@ function parseScreen(raw: unknown, i: number): Screen {
   throw new Error(`${where}.kind "${String(raw.kind)}" is not a known screen type`);
 }
 
-const SCALE_MODES = ['native', 'density', 'manual', 'factor'];
-
 function parseRaster(raw: unknown, i: number, screenIds: Set<string>, fallback: Project['settings']): DesignRaster {
   const where = `designRasters[${i}]`;
   if (!isObj(raw)) throw new Error(`${where} is not an object`);
@@ -131,7 +146,8 @@ function parseRaster(raw: unknown, i: number, screenIds: Set<string>, fallback: 
     // Entries for screens that no longer exist are dropped.
     if (!isObj(e) || typeof e.screenId !== 'string' || !screenIds.has(e.screenId)) continue;
     const entry: DesignEntry = { screenId: e.screenId, x: isNum(e.x) ? e.x : 0, y: isNum(e.y) ? e.y : 0 };
-    if (isObj(e.scale) && SCALE_MODES.includes(e.scale.mode as string)) entry.scale = e.scale as ScaleSpec;
+    const scale = parseScale(e.scale);
+    if (scale) entry.scale = scale;
     entries.push(entry);
   }
   return {

@@ -21,7 +21,7 @@ const COLUMNS: { key: SortKey; label: string; numeric?: boolean; title?: string 
   { key: 'size', label: 'Size', numeric: true, title: 'Physical width × height' },
   { key: 'pitch', label: 'Pitch', numeric: true, title: 'Pixel pitch in millimeters' },
   { key: 'ppi', label: 'PPI', numeric: true, title: 'Native pixels per inch' },
-  { key: 'design', label: 'Design', numeric: true, title: 'Resolution at the project design density' },
+  { key: 'design', label: 'Design', numeric: true, title: "Design resolution from the screen's scaling" },
   { key: 'factor', label: 'Scale', numeric: true, title: 'Design width as a share of native width' },
   { key: 'pixels', label: 'Pixels', numeric: true, title: 'Total native pixels' },
 ];

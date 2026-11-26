@@ -4,6 +4,7 @@ import {
   outOfBoundsIds, overlappingIds, placeEntries, rasterSize, removeScreens, snapMove, trimToContent,
 } from './design';
 import { demoProject, parseProject, serializeProject } from './project';
+import { nativeRes } from './screen';
 import type { FixedScreen, ScaleContext } from './types';
 
 const ctx: ScaleContext = { density: 10, unit: 'cm', roundToEven: false };
@@ -42,6 +43,17 @@ describe('design raster', () => {
     const r = { ...addScreens(newDesignRaster('D', ctx), screens, ['a'], 0), size: { width: 1920, height: 1080 } };
     expect(rasterSize(r, placeEntries(r, screens))).toEqual({ width: 1920, height: 1080 });
     expect(rasterSize(newDesignRaster('E', ctx), [])).toEqual({ width: 1, height: 1 });
+  });
+  it("sizes each screen by its own scaling, which an entry can replace", () => {
+    const own = screens.map((s) => (s.id === 'a' ? { ...s, scale: { mode: 'native' as const } } : s));
+    const r = addScreens(newDesignRaster('D', ctx), own, ['a', 'b'], 0);
+    const [a, b] = placeEntries(r, own);
+    const [a0, b0] = placeEntries(addScreens(newDesignRaster('D', ctx), screens, ['a', 'b'], 0), screens);
+    expect({ width: a.width, height: a.height }).toEqual(nativeRes(own[0]));
+    expect(b.x).toBe(a.width);
+    expect({ width: b.width, height: b.height }).toEqual({ width: b0.width, height: b0.height });
+    const replaced = { ...r, entries: r.entries.map((e) => (e.screenId === 'a' ? { ...e, scale: { mode: 'density' as const } } : e)) };
+    expect(placeEntries(replaced, own)[0].width).toBe(a0.width);
   });
   it('removes screens', () => {
     const r = addScreens(newDesignRaster('D', ctx), screens, ['a', 'b'], 0);

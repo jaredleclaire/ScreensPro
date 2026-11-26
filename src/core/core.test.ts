@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoProject, duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
-import { resolveScale, roundToEven, scaleFactor } from './scale';
+import { describeScale, designSize, resolveScale, roundToEven, scaleFactor } from './scale';
 import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm } from './screen';
 import type { FixedScreen, LedScreen, ScaleContext } from './types';
 import { convert } from './units';
@@ -75,6 +75,22 @@ describe('scale', () => {
     expect(resolveScale(hd, { mode: 'factor', factor: 0.0001 }, ctx)).toEqual({ width: 2, height: 2 });
     expect(resolveScale(hd, { mode: 'factor', factor: 0.0001, roundToEven: false }, ctx)).toEqual({ width: 1, height: 1 });
   });
+  it("uses the screen's own scaling unless overridden", () => {
+    expect(designSize(wall, ctx)).toEqual({ width: 1260, height: 314 });
+    const bypass: LedScreen = { ...wall, scale: { mode: 'native' } };
+    expect(designSize(bypass, ctx)).toEqual({ width: 3072, height: 768 });
+    expect(designSize(bypass, ctx, { mode: 'factor', factor: 0.5 })).toEqual({ width: 1536, height: 384 });
+    // A screen in density mode with no density of its own follows whatever context it is resolved in.
+    const locked: LedScreen = { ...wall, scale: { mode: 'density', preserveAspect: true } };
+    expect(designSize(locked, { ...ctx, density: 8 })).toEqual({ width: 2520, height: 630 });
+  });
+  it('describes a spec', () => {
+    expect(describeScale(undefined, ctx)).toBe('4 px/in');
+    expect(describeScale({ mode: 'density', density: 10, unit: 'cm' }, ctx)).toBe('10 px/cm');
+    expect(describeScale({ mode: 'native' }, ctx)).toBe('Native');
+    expect(describeScale({ mode: 'manual', width: 1920, height: 1080 }, ctx)).toBe('1920 × 1080');
+    expect(describeScale({ mode: 'factor', factor: 0.5 }, ctx)).toBe('× 0.5');
+  });
   it('reports the scale factor', () => {
     expect(scaleFactor(wall, { width: 1536, height: 384 })).toBe(0.5);
   });
@@ -84,6 +100,22 @@ describe('project', () => {
   it('round-trips through JSON', () => {
     const p = demoProject();
     expect(parseProject(serializeProject(p))).toEqual(p);
+  });
+  it('keeps per-screen scaling through a save and reload', () => {
+    const p = demoProject();
+    p.screens[0].scale = { mode: 'native' };
+    p.screens[1].scale = { mode: 'density', density: 6, unit: 'in', preserveAspect: true };
+    p.screens[2].scale = { mode: 'manual', width: 400, height: 2000, roundToEven: false };
+    p.screens[3].scale = { mode: 'factor', factor: 0.5 };
+    expect(parseProject(serializeProject(p))).toEqual(p);
+  });
+  it('drops scaling it cannot use when loading', () => {
+    const p = demoProject();
+    const raw = JSON.parse(serializeProject(p));
+    raw.screens[0].scale = { mode: 'manual', width: 1920 };
+    raw.screens[1].scale = { mode: 'zoom' };
+    raw.screens[2].scale = { mode: 'factor', factor: 0 };
+    expect(parseProject(JSON.stringify(raw))).toEqual(p);
   });
   it('rejects files that are not projects', () => {
     expect(() => parseProject('nope')).toThrow('not valid JSON');

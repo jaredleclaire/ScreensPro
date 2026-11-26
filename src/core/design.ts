@@ -1,5 +1,5 @@
 import { newId } from './project';
-import { resolveScale } from './scale';
+import { designSize } from './scale';
 import type { DesignEntry, DesignRaster, ScaleContext, Screen, Size } from './types';
 
 export interface Rect {
@@ -28,7 +28,7 @@ export function placeEntries(raster: DesignRaster, screens: Screen[]): Placed[] 
   return raster.entries.flatMap((entry) => {
     const screen = byId.get(entry.screenId);
     if (!screen) return [];
-    return [{ id: entry.screenId, entry, screen, x: entry.x, y: entry.y, ...resolveScale(screen, entry.scale, raster) }];
+    return [{ id: entry.screenId, entry, screen, x: entry.x, y: entry.y, ...designSize(screen, raster, entry.scale) }];
   });
 }
 
@@ -191,7 +191,7 @@ export function addScreens(raster: DesignRaster, screens: Screen[], ids: string[
     if (!screen || present.has(id)) continue;
     present.add(id);
     entries.push({ screenId: id, x, y: 0 });
-    x += resolveScale(screen, undefined, raster).width + gap;
+    x += designSize(screen, raster).width + gap;
   }
   return { ...raster, entries };
 }

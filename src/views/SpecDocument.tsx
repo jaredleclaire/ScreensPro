@@ -1,3 +1,4 @@
+import { followsContext } from '../core/scale';
 import { useEffect, useRef } from 'react';
 import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
 import type { Rect } from '../core/design';
@@ -189,7 +190,9 @@ function DesignsSection({ title, designs, showUse }: { title: string; designs: D
               <div className="keep">
                 <Diagram size={size} items={placed.map((p) => ({ n: numbers.get(p.id)!, screen: p.screen, rect: p, rotated: false }))} />
                 <p className="sheet-caption">
-                  Screens are shown at {raster.density} px/{raster.unit}, so each takes up its true share of the picture.
+                  {placed.every((p) => followsContext(p.entry.scale ?? p.screen.scale))
+                    ? `Screens are shown at ${raster.density} px/${raster.unit}, so each takes up its true share of the picture.`
+                    : `Screens are shown at ${raster.density} px/${raster.unit} unless they set their own scaling. The table gives each screen's size in this raster.`}
                 </p>
               </div>
               <table>

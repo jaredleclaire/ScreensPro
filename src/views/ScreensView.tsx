@@ -120,7 +120,7 @@ export function ScreensView() {
           </span>
           <span title={`${fmtInt(nativeTotal)} pixels`}>Native {fmtMegapixels(nativeTotal)}</span>
           <span title={`${fmtInt(designTotal)} pixels`}>
-            Design {fmtMegapixels(designTotal)} at {project.settings.density} px/{project.settings.unit}
+            Design {fmtMegapixels(designTotal)}
           </span>
         </footer>
       </div>

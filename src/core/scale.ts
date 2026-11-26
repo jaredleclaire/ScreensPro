@@ -44,6 +44,34 @@ export function resolveScale(screen: Screen, spec: ScaleSpec | undefined, ctx: S
   }
 }
 
+/**
+ * A screen's design size: its own scaling, or `override` when a design raster
+ * entry replaces it. `ctx` supplies the density a density spec inherits.
+ */
+export function designSize(screen: Screen, ctx: ScaleContext, override?: ScaleSpec): Size {
+  return resolveScale(screen, override ?? screen.scale, ctx);
+}
+
+/** True when a spec is density mode at the surrounding context's density, the default. */
+export function followsContext(spec: ScaleSpec | undefined): boolean {
+  return !spec || (spec.mode === 'density' && spec.density === undefined && spec.unit === undefined);
+}
+
+/** Short description of a spec, e.g. "4 px/in", "Native", "1920 × 1080", "× 0.5". */
+export function describeScale(spec: ScaleSpec | undefined, ctx: ScaleContext): string {
+  const s: ScaleSpec = spec ?? { mode: 'density' };
+  switch (s.mode) {
+    case 'native':
+      return 'Native';
+    case 'density':
+      return `${s.density ?? ctx.density} px/${s.unit ?? ctx.unit}`;
+    case 'manual':
+      return `${s.width} × ${s.height}`;
+    case 'factor':
+      return `× ${s.factor}`;
+  }
+}
+
 /** Design width as a fraction of native width (1 = no resampling). */
 export function scaleFactor(screen: Screen, design: Size): number {
   const n = nativeRes(screen).width;

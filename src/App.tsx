@@ -99,9 +99,9 @@ export function App() {
       </header>
 
       <div className="settings-bar">
-        <label className="inline" title="Default target pixel density. New design rasters start from it, and the Screens tab uses it for the Design column.">
-          Design density
-          <NumberInput className="short" ariaLabel="Design density" value={settings.density} min={0.001} onCommit={(density) => dispatch({ type: 'settings', patch: { density } })} />
+        <label className="inline" title="Default target pixel density, for screens that do not set their own scaling. New design rasters start from it.">
+          Default density
+          <NumberInput className="short" ariaLabel="Default density" value={settings.density} min={0.001} onCommit={(density) => dispatch({ type: 'settings', patch: { density } })} />
           <span>px per</span>
           <UnitSelect ariaLabel="Density unit" value={settings.unit} onChange={(unit) => dispatch({ type: 'settings', patch: { unit } })} />
         </label>

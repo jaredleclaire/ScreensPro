@@ -40,7 +40,7 @@ export function DesignView() {
       <div className="empty-state">
         <h2>No design rasters yet</h2>
         <p>
-          A design raster lays your screens out at a common pixel density, so each one takes up the right share of the canvas whatever its real pitch.
+          A design raster lays your screens out at their design resolutions. At a common pixel density each one takes up the right share of the canvas whatever its real pitch.
         </p>
         <button type="button" className="primary" disabled={!project.screens.length} onClick={create}>
           Create design raster
@@ -48,7 +48,7 @@ export function DesignView() {
         {!project.screens.length && <p className="muted">Add screens on the Screens tab first.</p>}
         {project.screens.length > 0 && (
           <p className="muted">
-            Starts with all {project.screens.length} screens in a row at {project.settings.density} px/{project.settings.unit}.
+            Starts with all {project.screens.length} screens in a row, each at its own scaling ({project.settings.density} px/{project.settings.unit} unless set otherwise).
           </p>
         )}
       </div>

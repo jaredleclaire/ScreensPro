@@ -1,4 +1,4 @@
-import { resolveScale, scaleFactor } from '../core/scale';
+import { designSize, scaleFactor } from '../core/scale';
 import { KIND_LABEL, nativeRes, pitchMm, ppi, screenIssues, sizeMm } from '../core/screen';
 import type { ProjectSettings, Screen, Size } from '../core/types';
 import { fromMm, type Unit } from '../core/units';
@@ -18,7 +18,7 @@ export interface Row {
 
 export function buildRow(screen: Screen, settings: ProjectSettings): Row {
   const native = nativeRes(screen);
-  const design = resolveScale(screen, undefined, settings);
+  const design = designSize(screen, settings);
   return {
     screen,
     native,

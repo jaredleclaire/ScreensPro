@@ -10,7 +10,8 @@ It runs entirely in the browser. There is no server and no account; a project is
 |---|---|
 | Screens: grid and gallery, filter, group, edit | Working |
 | Design density and scale math | Working |
-| Design raster editor: drag, snap, align, per-screen scaling | Working |
+| Per-screen scale modes, set on the screen | Working |
+| Design raster editor: drag, snap, align, per-raster scaling overrides | Working |
 | Delivery packing, per-delivery screen selection, pixel map (CSV) | Working (automatic packing only) |
 | ST maps: 32-bit float EXR, both directions | Working |
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
@@ -37,7 +38,7 @@ npm test
 ## Concepts
 
 - **Screen**: an LED wall (tile spec × tile count), projection surface or monitor, with a native resolution and a physical size.
-- **Scale mode**: how a screen's design resolution is derived.
+- **Scale mode**: how a screen's design resolution is derived. It is set per screen, in the screen inspector on the Screens tab; a screen that sets nothing uses density mode at the project's default density. A design raster can replace a screen's scaling for that raster only.
   - *native*: the hardware resolution, untouched.
   - *density*: physical size × a target pixel density (for example 4 px/in), so every screen takes up the right share of the raster whatever its real pitch.
   - *manual*: explicit pixels, optionally locked to the native aspect ratio.

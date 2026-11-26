@@ -44,6 +44,8 @@ interface ScreenBase {
   notes: string;
   /** Omitted until the screen has been placed; unplaced screens are left out of 3D views. */
   placement?: Placement;
+  /** How this screen's design resolution is derived. Omitted = density mode at the default density. */
+  scale?: ScaleSpec;
 }
 
 /** LED wall: resolution and physical size are derived from tile spec x tile count. */
@@ -70,6 +72,9 @@ export type Screen = LedScreen | FixedScreen;
 /**
  * How a screen's design resolution is derived. Stored as intent and resolved
  * on demand, so changing a screen or a target density flows through.
+ *
+ * Each screen carries its own spec. A design raster entry may replace it for
+ * that raster only.
  *
  * native  - the screen's hardware resolution, untouched.
  * density - physical size x pixels-per-unit. Omitted density/unit inherit
@@ -98,7 +103,7 @@ export interface DesignEntry {
   screenId: string;
   x: number;
   y: number;
-  /** Omitted = density mode at the raster's density. */
+  /** Replaces the screen's own scaling in this raster. Omitted = the screen's scaling. */
   scale?: ScaleSpec;
 }
 

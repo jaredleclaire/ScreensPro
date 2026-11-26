@@ -7,6 +7,7 @@ import { fromMm, MM_PER_UNIT, toMm, type Unit } from '../core/units';
 import { useStore } from '../state/store';
 import { Field, NumberInput, TextInput } from '../ui/fields';
 import { fmtInt, fmtPercent, fmtRes, fmtSize, type Row } from './rows';
+import { ScaleFields } from './ScaleFields';
 
 interface Props {
   row: Row;
@@ -70,6 +71,22 @@ export function ScreenInspector({ row, onSelect }: Props) {
         </dl>
 
         {s.kind === 'led' ? <LedFields screen={s} update={update} /> : <FixedFields screen={s} unit={unit} update={update} />}
+
+        <fieldset>
+          <legend>Scaling</legend>
+          <ScaleFields
+            scale={s.scale}
+            onChange={(scale) => {
+              const { scale: _old, ...rest } = s;
+              dispatch({ type: 'replaceScreen', screen: (scale ? { ...rest, scale } : rest) as Screen });
+            }}
+            ctx={project.settings}
+            native={row.native}
+            resolved={row.design}
+            inheritLabel={`Default density (${project.settings.density} px/${project.settings.unit})`}
+          />
+          <span className="field-hint">Sets this screen's design resolution wherever it is used. A design raster can still replace it for that raster.</span>
+        </fieldset>
 
         <PlacementFields
           placement={s.placement}
