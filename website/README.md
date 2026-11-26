@@ -37,7 +37,9 @@ src/site.ts                 Where the app is served (/app/).
 
 ## The 3D view
 
-The explainer's 3D step mounts the app's own viewer (`../src/viewer/viewer.js`) over the stage. It shows the demo show's screens by position, each with its native test pattern. To show a set model instead, save a `.glb` as `public/demo-set.glb` and rebuild; the export rules are in the docs page "3D Tab and Set Model".
+The explainer's 3D step mounts the app's own viewer (`../src/viewer/viewer.js`) over the stage. It shows the demo set model, `../demo/demo-stage.glb` (the same file the app's demo project opens with), with each screen's native test pattern put on the surface named after it. The camera frames the screens rather than the whole venue floor. If the model cannot be loaded, the screens stand at their placed positions instead.
+
+To change the model, edit `../demo/demo-stage.blend` in Blender and export over `demo-stage.glb`, keeping the `SCR_<screen name>` object names. Then update the counts in `../src/state/demoModel.ts`; `demoModel.test.ts` checks them and that every demo screen still lands on a surface.
 
 ## Editing the docs
 

@@ -586,8 +586,10 @@ export function mountViewer(host, scene) {
   const grid = model ? null : gridLines(bounds);
   const gridBuf = grid ? buffer(gl.ARRAY_BUFFER, grid) : null;
 
-  const center = [0, 1, 2].map((i) => (bounds.min[i] + bounds.max[i]) / 2);
-  const radius = Math.max(0.5, Math.hypot(...sub(bounds.max, bounds.min)) / 2);
+  // The camera frames everything, or the part of the scene the page asks for.
+  const framed = scene.frame || bounds;
+  const center = [0, 1, 2].map((i) => (framed.min[i] + framed.max[i]) / 2);
+  const radius = Math.max(0.5, Math.hypot(...sub(framed.max, framed.min)) / 2);
   const FOV = (35 * Math.PI) / 180;
   const home = { yaw: 0.45, pitch: 0.32, dist: (radius / Math.sin(FOV / 2)) * 0.8, target: center };
   let cam = { ...home, target: [...home.target] };

@@ -29,6 +29,8 @@ export interface ViewerScene {
   /** A .glb set model, as bytes or base64. Drawn as authored, apart from `surfaces`. */
   model?: string | Uint8Array;
   surfaces?: ViewerSurface[];
+  /** The box the camera frames at the start and on reset, in meters. Omitted = the whole scene. */
+  frame?: { min: [number, number, number]; max: [number, number, number] };
 }
 
 export interface GlbStats {

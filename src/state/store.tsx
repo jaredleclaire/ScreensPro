@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { demoProject, loadProject, serializeProject } from '../core/project';
+import { loadProject, serializeProject } from '../core/project';
 import { keepDeliveries } from '../core/spec';
 import { FORMAT_VERSION, type Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
+import { DEMO_MODEL, demoModelData, demoProjectWithModel, isDemoModelWaiting } from './demoModel';
 import { loadModelData, saveModelData } from './modelStore';
 
 const STORAGE_KEY = 'screenspro.project';
@@ -38,7 +39,8 @@ type Action =
   | { type: 'deleteSheet'; id: string }
   | { type: 'setModel'; model: SetModel | null }
   | { type: 'setLogo'; logo: Logo | null }
-  | { type: 'hydrateModel'; data: string | null }
+  /** `for` is the waiting model the data belongs to: data arriving after another project has opened is dropped. */
+  | { type: 'hydrateModel'; data: string | null; for?: SetModel }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -131,7 +133,7 @@ export function reducer(state: State, action: Action): State {
   if (action.type === 'hydrateModel') {
     // The autosaved model arriving from IndexedDB completes the load; it is not an edit to undo.
     const { model } = state.project;
-    if (!model || model.data) return state;
+    if (!model || model.data || (action.for && action.for !== model)) return state;
     const project = { ...state.project, model: action.data ? { ...model, data: action.data } : null };
     return { ...state, project, newer: isNewerFile(state) ? { ...state.newer!, project } : state.newer };
   }
@@ -156,7 +158,7 @@ function initialState(): State {
   } catch {
     // Unreadable or unavailable storage: fall through to the demo project.
   }
-  return { project: demoProject(), past: [], future: [], newer: null };
+  return { project: demoProjectWithModel(), past: [], future: [], newer: null };
 }
 
 interface Store extends State {
@@ -171,11 +173,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
 
   // The project autosaves to localStorage, which is too small for a set model.
-  // The model's data is kept in IndexedDB and rejoined on load.
+  // The model's data is kept in IndexedDB and rejoined on load. A freshly opened demo
+  // fetches its model from the bundled file instead.
   const { model } = state.project;
-  const pending = model !== null && model.data === '';
+  const pending = model !== null && model.data === '' ? model : null;
   useEffect(() => {
-    if (pending) loadModelData().then((data) => dispatch({ type: 'hydrateModel', data }));
+    if (!pending) return;
+    const data = isDemoModelWaiting(pending)
+      ? demoModelData()
+      : // A demo left before its model arrived has nothing autosaved, so it fetches the file too.
+        loadModelData().then((saved) => saved ?? (pending.name === DEMO_MODEL.name ? demoModelData() : null));
+    void data.then((d) => dispatch({ type: 'hydrateModel', data: d, for: pending }));
   }, [pending]);
 
   // Nothing is autosaved while a newer build's file is open, so the copy in storage keeps everything it holds.

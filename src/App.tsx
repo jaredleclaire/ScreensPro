@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { demoProject, emptyProject, loadProject, serializeProject } from './core/project';
+import { emptyProject, loadProject, serializeProject } from './core/project';
+import { demoProjectWithModel } from './state/demoModel';
 import { UNITS, type Unit } from './core/units';
 import { newerFile, useStore } from './state/store';
 import { NumberInput, TextInput } from './ui/fields';
@@ -85,7 +86,7 @@ export function App() {
         <button type="button" title="Start an empty project (Undo restores this one)" onClick={() => dispatch({ type: 'load', project: emptyProject() })}>
           New
         </button>
-        <button type="button" title="Open a fresh copy of the demo show (Undo restores this one)" onClick={() => dispatch({ type: 'load', project: demoProject() })}>
+        <button type="button" title="Open a fresh copy of the demo show (Undo restores this one)" onClick={() => dispatch({ type: 'load', project: demoProjectWithModel() })}>
           Demo
         </button>
         <button type="button" onClick={() => fileInput.current?.click()}>

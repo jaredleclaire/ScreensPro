@@ -234,7 +234,7 @@ function build(density: number, allowRotation: boolean, removed: TilePos[]): Mod
 			ghostAlpha: 0,
 			paperAlpha: 0,
 			viewAlpha: 1,
-			caption: 'On the stage: every screen where it is built, showing its native test pattern',
+			caption: 'The set model, with each screen’s native test pattern on its surface',
 		},
 		{ ...onPaper, subs: regions.map(() => none), frameAlpha: 1, frameLabel: none, ghostAlpha: 0, paperAlpha: 1, caption: 'Spec sheet: what everyone works from' },
 	];
@@ -486,7 +486,7 @@ function start(root: HTMLElement) {
 		const key = [...removed].sort((a, b) => a - b).join(',');
 		if (mounting || (viewer && key === viewerKey)) return;
 		mounting = true;
-		void mountStage(viewHost, model.screens, view.dataset.model).then((handle) => {
+		void mountStage(viewHost, model.screens).then((handle) => {
 			viewer?.destroy();
 			viewer = handle;
 			viewerKey = key;

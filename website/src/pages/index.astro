@@ -2,11 +2,8 @@
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import '../styles/home.css';
-import { existsSync } from 'node:fs';
 import { APP_URL, DOCS_URL, REPO_URL } from '../site';
 
-// The explainer's 3D step shows this set model when the file exists, and the demo show's placed screens when it does not.
-const demoModel = existsSync(new URL('../../public/demo-set.glb', import.meta.url)) ? '/demo-set.glb' : undefined;
 
 const title = 'ScreensPro: screen specs and content templates';
 const description =
@@ -120,7 +117,7 @@ const outputs = [
 						</ol>
 						<div class="stage-panel">
 							<svg class="stage" viewBox="0 0 1000 640" role="group" aria-label="The demo show's six screens, rearranged at each step of the workflow"></svg>
-							<div class="stage-view" data-stage-view data-model={demoModel} aria-hidden="true">
+							<div class="stage-view" data-stage-view aria-hidden="true">
 								<div class="stage-view-host" data-viewer></div>
 								<button type="button" class="btn small stage-view-touch" data-view-touch aria-pressed="false">Explore in 3D</button>
 							</div>
@@ -247,8 +244,9 @@ const outputs = [
 						<p class="num">8 · 3D view</p>
 						<h3>See it on the stage.</h3>
 						<p>
-							Give each screen a position and the <dfn>3D view</dfn> stands it where it is built, showing its native <dfn>test pattern</dfn>.
-							With a <dfn>set model</dfn> exported from Blender, the patterns go onto the model’s own screen surfaces.
+							Import a <dfn>set model</dfn> exported from Blender and the <dfn>3D view</dfn> shows the stage as designed, with each screen’s
+							native <dfn>test pattern</dfn> on its surface. Surfaces named after screens are matched for you. Without a model, screens stand
+							where you place them.
 						</p>
 						<p>
 							It is a quick check that every pattern faces the right way and lands on the right screen, before anything is rendered. The view
