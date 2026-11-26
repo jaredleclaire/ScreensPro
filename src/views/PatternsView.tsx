@@ -8,9 +8,10 @@ import { download } from '../ui/download';
 import { Field, NumberInput } from '../ui/fields';
 
 const SECTIONS: { kind: JobKind; title: string; empty: string }[] = [
-  { kind: 'native', title: 'Native', empty: 'Add screens on the Screens tab.' },
-  { kind: 'design', title: 'Design rasters', empty: 'Create a design raster on the Design tab.' },
-  { kind: 'delivery', title: 'Deliveries', empty: 'Create a delivery on the Delivery tab.' },
+  { kind: 'native', title: 'Screen - Native', empty: 'Add screens on the Screens tab.' },
+  { kind: 'screen-design', title: 'Screen - Design', empty: 'Add screens on the Screens tab.' },
+  { kind: 'design', title: 'Design Rasters', empty: 'Create a design raster on the Design tab.' },
+  { kind: 'delivery', title: 'Delivery Rasters', empty: 'Create a delivery on the Delivery tab.' },
 ];
 
 const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily'>; label: string }[] = [
@@ -26,9 +27,9 @@ export function PatternsView() {
   const { project } = useStore();
   const [options, setOptions] = useState<JobOptions>({
     pattern: { ...DEFAULT_PATTERN, fontFamily: PATTERN_FONT },
-    transparent: false,
+    transparent: true,
     version: 1,
-    include: { native: true, design: true, delivery: true, matte: false },
+    include: { native: true, 'screen-design': true, design: true, delivery: true, matte: false },
   });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export function PatternsView() {
               <input type="checkbox" checked={options.include.matte} onChange={(e) => setInclude('matte', e.target.checked)} />
               Mattes
             </label>
-            <span className="field-hint">A matte is white where a screen is and black elsewhere. One is made for each screen and each raster.</span>
+            <span className="field-hint">A matte is white where a screen is and black elsewhere. One is made for each image ticked above.</span>
           </fieldset>
 
           <fieldset>
@@ -156,14 +157,14 @@ export function PatternsView() {
             </section>
           );
         })}
-        {!Object.values(options.include).slice(0, 3).some(Boolean) && <p className="empty">Tick at least one kind of image on the left.</p>}
+        {!SECTIONS.some((s) => options.include[s.kind]) && <p className="empty">Tick at least one kind of image on the left.</p>}
       </div>
     </div>
   );
 }
 
 /** Preview box in CSS pixels; matches the card widths in styles.css so text is not shrunk twice. */
-const PREVIEW: Record<JobKind, { w: number; h: number }> = { native: { w: 300, h: 190 }, design: { w: 620, h: 300 }, delivery: { w: 620, h: 300 } };
+const PREVIEW: Record<JobKind, { w: number; h: number }> = { native: { w: 300, h: 190 }, 'screen-design': { w: 300, h: 190 }, design: { w: 620, h: 300 }, delivery: { w: 620, h: 300 } };
 
 function PatternCard({ job, ready, disabled, onSave }: { job: PatternJob; ready: boolean; disabled: boolean; onSave: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);

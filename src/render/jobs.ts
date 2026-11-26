@@ -1,11 +1,13 @@
 import { layoutDelivery } from '../core/delivery';
 import { placeEntries, rasterSize } from '../core/design';
 import { nativeRes, pitchMm, sizeMm } from '../core/screen';
-import type { Project, Screen } from '../core/types';
+import { designSize } from '../core/scale';
+import type { Project, Screen, Size } from '../core/types';
 import { fromMm } from '../core/units';
 import { DEFAULT_FONT, drawOrigin, drawScreenMatte, drawScreenPattern, type PatternOptions } from './pattern';
 
-export type JobKind = 'native' | 'design' | 'delivery';
+/** 'native' and 'screen-design' are one screen each; 'design' and 'delivery' are whole rasters. */
+export type JobKind = 'native' | 'screen-design' | 'design' | 'delivery';
 
 /** One image the generator can produce. */
 export interface PatternJob {
@@ -27,7 +29,7 @@ export interface JobOptions {
   /** Leave the area around screens transparent instead of black. */
   transparent: boolean;
   version: number;
-  include: { native: boolean; design: boolean; delivery: boolean; matte: boolean };
+  include: Record<JobKind, boolean> & { matte: boolean };
 }
 
 /** Lower-case, dash-separated, safe in any file system. */
@@ -94,41 +96,55 @@ export function buildJobs(project: Project, o: JobOptions): PatternJob[] {
   const unit = project.settings.displayUnit;
   const res = (w: number, h: number) => `${w} × ${h}`;
 
+  /** One screen on its own at the given size, with its matte when mattes are wanted. */
+  const single = (kind: 'native' | 'screen-design', tag: string, screen: Screen, size: Size, caption: string[]) => {
+    const { width, height } = size;
+    jobs.push({
+      id: `${kind}:${screen.id}`,
+      kind,
+      matte: false,
+      title: screen.name,
+      detail: res(width, height),
+      fileName: `${slug(screen.name)}_${tag}_${width}x${height}_${v}.png`,
+      width,
+      height,
+      draw: (ctx, px) => {
+        drawScreenPattern(ctx, screen, width, height, o.pattern, px, caption);
+        if (!o.transparent) backBlack(ctx, width, height);
+      },
+    });
+    // Solid white unless tiles have been removed from the screen.
+    if (o.include.matte)
+      jobs.push({
+        id: `${kind}:${screen.id}:matte`,
+        kind,
+        matte: true,
+        title: `${screen.name} matte`,
+        detail: res(width, height),
+        fileName: `${slug(screen.name)}_${tag}_matte_${width}x${height}_${v}.png`,
+        width,
+        height,
+        draw: (ctx) => {
+          drawScreenMatte(ctx, screen, width, height);
+          backBlack(ctx, width, height);
+        },
+      });
+  };
+
   if (o.include.native)
     for (const screen of project.screens) {
       const n = nativeRes(screen);
       const mm = sizeMm(screen);
       const physical = `${fromMm(mm.width, unit).toFixed(2)} × ${fromMm(mm.height, unit).toFixed(2)} ${unit} · ${pitchMm(screen).toFixed(2)} mm pitch`;
-      jobs.push({
-        id: `native:${screen.id}`,
-        kind: 'native',
-        matte: false,
-        title: screen.name,
-        detail: res(n.width, n.height),
-        fileName: `${slug(screen.name)}_native_${n.width}x${n.height}_${v}.png`,
-        width: n.width,
-        height: n.height,
-        draw: (ctx, px) => {
-          drawScreenPattern(ctx, screen, n.width, n.height, o.pattern, px, [`${res(n.width, n.height)} native`, physical]);
-          if (!o.transparent) backBlack(ctx, n.width, n.height);
-        },
-      });
-      // Solid white unless tiles have been removed from the screen.
-      if (o.include.matte)
-        jobs.push({
-          id: `native:${screen.id}:matte`,
-          kind: 'native',
-          matte: true,
-          title: `${screen.name} matte`,
-          detail: res(n.width, n.height),
-          fileName: `${slug(screen.name)}_native_matte_${n.width}x${n.height}_${v}.png`,
-          width: n.width,
-          height: n.height,
-          draw: (ctx) => {
-            drawScreenMatte(ctx, screen, n.width, n.height);
-            backBlack(ctx, n.width, n.height);
-          },
-        });
+      single('native', 'native', screen, n, [`${res(n.width, n.height)} native`, physical]);
+    }
+
+  // Each screen at the design resolution its own scaling gives, before any raster replaces it.
+  if (o.include['screen-design'])
+    for (const screen of project.screens) {
+      const n = nativeRes(screen);
+      const d = designSize(screen, project.settings);
+      single('screen-design', 'design', screen, d, [`${res(d.width, d.height)} design`, `${res(n.width, n.height)} native`]);
     }
 
   const raster = (id: string, kind: JobKind, name: string, width: number, height: number, slots: Slot[]) => {

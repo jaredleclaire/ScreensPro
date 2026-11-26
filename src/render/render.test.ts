@@ -6,7 +6,7 @@ import { crc32, zip } from '../core/zip';
 import { buildJobs, slug, tooLarge, type JobOptions } from './jobs';
 import { DEFAULT_PATTERN, parseHex, tileGrid } from './pattern';
 
-const options: JobOptions = { pattern: DEFAULT_PATTERN, transparent: false, version: 3, include: { native: true, design: true, delivery: true, matte: true } };
+const options: JobOptions = { pattern: DEFAULT_PATTERN, transparent: false, version: 3, include: { native: true, 'screen-design': true, design: true, delivery: true, matte: true } };
 
 function project() {
   const p = demoProject();
@@ -40,13 +40,18 @@ describe('jobs', () => {
     expect(jobs.filter((j) => j.kind === 'native' && !j.matte)).toHaveLength(7);
     expect(jobs.filter((j) => j.kind === 'native' && j.matte)).toHaveLength(7);
     expect(jobs[1].fileName).toBe('upstage-wall_native_matte_4608x1920_v03.png');
+    // Each screen again at its own design resolution.
+    const scaled = jobs.filter((j) => j.kind === 'screen-design');
+    expect(scaled.map((j) => j.matte)).toEqual(Array.from({ length: 14 }, (_, i) => i % 2 === 1));
+    expect(scaled[0].fileName).toBe('upstage-wall_design_1890x788_v03.png');
+    expect(scaled[1].fileName).toBe('upstage-wall_design_matte_1890x788_v03.png');
     expect(jobs.filter((j) => j.kind === 'design').map((j) => j.fileName)).toEqual(['main-design_design_6906x944_v03.png', 'main-design_design_matte_6906x944_v03.png']);
     expect(jobs.filter((j) => j.kind === 'delivery').map((j) => j.matte)).toEqual([false, true]);
     expect(jobs[0].fileName).toBe('upstage-wall_native_4608x1920_v03.png');
     expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);
   });
   it('respects the include switches', () => {
-    const jobs = buildJobs(project(), { ...options, include: { native: false, design: true, delivery: false, matte: false } });
+    const jobs = buildJobs(project(), { ...options, include: { native: false, 'screen-design': false, design: true, delivery: false, matte: false } });
     expect(jobs.map((j) => j.kind)).toEqual(['design']);
   });
   it('flags images too large to render', () => {
