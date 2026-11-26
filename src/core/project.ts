@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
+import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -78,8 +78,31 @@ export function demoProject(): Project {
 
 // ------------------------------------------------------------ serialization
 
+/** The app version saved into each file, to help work out later what wrote it. */
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+
 export function serializeProject(p: Project): string {
-  return JSON.stringify(p, null, 2);
+  const { schema, ...rest } = p;
+  return JSON.stringify({ schema, writtenBy: APP_VERSION, ...rest }, null, 2);
+}
+
+/** Upgrades a raw project file from one format version to the next. */
+export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * MIGRATIONS[n - 1] upgrades a version n file to version n + 1, so FORMAT_VERSION is always
+ * MIGRATIONS.length + 1. Each runs on the raw JSON before it is parsed. Once released, a
+ * migration is never changed: files in the wild depend on it. Version 1 files from before
+ * versioning (shared groups, older spec sheet layouts) are still recognised by their shape
+ * in the parsers below.
+ */
+export const MIGRATIONS: Migration[] = [];
+
+/** Bring a raw file up to the newest version by running each migration after its version in turn. */
+export function migrate(raw: Record<string, unknown>, from: number, migrations: Migration[] = MIGRATIONS): Record<string, unknown> {
+  let out = raw;
+  for (let v = from; v <= migrations.length; v++) out = migrations[v - 1](out);
+  return out;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -308,22 +331,50 @@ function parseModel(raw: unknown): SetModel | null {
   };
 }
 
-/** Parse and validate a project file. Throws an Error with a readable message. */
 function parseLogo(raw: unknown): Logo | null {
   if (!isObj(raw) || typeof raw.data !== 'string' || !raw.data.startsWith('data:image/')) return null;
   if (!isNum(raw.width) || !isNum(raw.height) || raw.width <= 0 || raw.height <= 0) return null;
   return { name: str(raw.name, 'logo.png'), data: raw.data, width: raw.width, height: raw.height, ...(raw.onDark === true ? { onDark: true } : {}) };
 }
 
-export function parseProject(text: string): Project {
+export interface LoadedProject {
+  project: Project;
+  /** The format version the file was saved in. Above FORMAT_VERSION, it came from a newer build. */
+  version: number;
+  /** The app version that wrote the file, when it says. */
+  writtenBy: string | null;
+}
+
+/**
+ * Read a project file of any version. Older files are migrated. Newer files are read as far as
+ * this build understands them: whatever they hold that it doesn't know is left out, so callers
+ * should not save over them.
+ */
+export function loadProject(text: string): LoadedProject {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     throw new Error('File is not valid JSON');
   }
-  if (!isObj(raw)) throw new Error('File is not a ScreensPro project');
-  if (raw.schema !== SCHEMA) throw new Error(`Unsupported project schema "${String(raw.schema)}" (expected ${SCHEMA})`);
+  const match = isObj(raw) && typeof raw.schema === 'string' ? /^screenspro\/(\d+)$/.exec(raw.schema) : null;
+  if (!isObj(raw) || !match || Number(match[1]) < 1) throw new Error('File is not a ScreensPro project');
+  const version = Number(match[1]);
+  const writtenBy = typeof raw.writtenBy === 'string' ? raw.writtenBy : null;
+  if (version <= FORMAT_VERSION) return { project: parseCurrent(migrate(raw, version)), version, writtenBy };
+  try {
+    return { project: parseCurrent(raw), version, writtenBy };
+  } catch {
+    throw new Error(`It was saved by a newer version of ScreensPro${writtenBy ? ` (${writtenBy})` : ''} that this one can't read. Reload the page to update.`);
+  }
+}
+
+/** Parse and validate a project file. Throws an Error with a readable message. */
+export function parseProject(text: string): Project {
+  return loadProject(text).project;
+}
+
+function parseCurrent(raw: Record<string, unknown>): Project {
   if (!Array.isArray(raw.screens)) throw new Error('Project has no screens list');
 
   const base = emptyProject();

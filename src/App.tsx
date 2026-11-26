@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { emptyProject, parseProject, serializeProject } from './core/project';
+import { emptyProject, loadProject, serializeProject } from './core/project';
 import { UNITS, type Unit } from './core/units';
-import { useStore } from './state/store';
+import { newerFile, useStore } from './state/store';
 import { NumberInput, TextInput } from './ui/fields';
 import { DeliveryView } from './views/DeliveryView';
 import { DesignView } from './views/DesignView';
@@ -21,7 +21,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 
 export function App() {
-  const { project, past, future, dispatch } = useStore();
+  const { project, past, future, newer, locked, dispatch } = useStore();
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('screens');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -52,7 +52,8 @@ export function App() {
   const open = async (file: File | undefined) => {
     if (!file) return;
     try {
-      dispatch({ type: 'load', project: parseProject(await file.text()) });
+      const loaded = loadProject(await file.text());
+      dispatch({ type: 'load', project: loaded.project, newer: newerFile(loaded) });
       setError(null);
     } catch (e) {
       setError(`Could not open ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -63,7 +64,9 @@ export function App() {
     <div className="app">
       <header className="app-head">
         <strong className="brand">ScreensPro</strong>
-        <TextInput className="project-name" ariaLabel="Project name" value={project.name} onCommit={(name) => dispatch({ type: 'rename', name })} />
+        <fieldset className="contents" disabled={locked}>
+          <TextInput className="project-name" ariaLabel="Project name" value={project.name} onCommit={(name) => dispatch({ type: 'rename', name })} />
+        </fieldset>
         <nav className="tabs" aria-label="Sections">
           {TABS.map((t) => (
             <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
@@ -85,7 +88,7 @@ export function App() {
         <button type="button" onClick={() => fileInput.current?.click()}>
           Open…
         </button>
-        <button type="button" className="primary" onClick={save}>
+        <button type="button" className="primary" disabled={locked} title={locked ? 'Saving is off for a file from a newer version' : undefined} onClick={save}>
           Save
         </button>
         <input
@@ -100,23 +103,26 @@ export function App() {
         />
       </header>
 
-      <div className="settings-bar">
-        <label className="inline" title="Default target pixel density, for screens that do not set their own scaling. New design rasters start from it.">
-          Default density
-          <NumberInput className="short" ariaLabel="Default density" value={settings.density} min={0.001} onCommit={(density) => dispatch({ type: 'settings', patch: { density } })} />
-          <span>px per</span>
-          <UnitSelect ariaLabel="Density unit" value={settings.unit} onChange={(unit) => dispatch({ type: 'settings', patch: { unit } })} />
-        </label>
-        <label className="inline">
-          <input type="checkbox" checked={settings.roundToEven} onChange={(e) => dispatch({ type: 'settings', patch: { roundToEven: e.target.checked } })} />
-          Round to even pixels
-        </label>
-        <span className="spacer" />
-        <label className="inline">
-          Show sizes in
-          <UnitSelect ariaLabel="Display unit" value={settings.displayUnit} onChange={(displayUnit) => dispatch({ type: 'settings', patch: { displayUnit } })} />
-        </label>
-      </div>
+      {/* Editing controls are off while a newer version's file is open. */}
+      <fieldset className="contents" disabled={locked}>
+        <div className="settings-bar">
+          <label className="inline" title="Default target pixel density, for screens that do not set their own scaling. New design rasters start from it.">
+            Default density
+            <NumberInput className="short" ariaLabel="Default density" value={settings.density} min={0.001} onCommit={(density) => dispatch({ type: 'settings', patch: { density } })} />
+            <span>px per</span>
+            <UnitSelect ariaLabel="Density unit" value={settings.unit} onChange={(unit) => dispatch({ type: 'settings', patch: { unit } })} />
+          </label>
+          <label className="inline">
+            <input type="checkbox" checked={settings.roundToEven} onChange={(e) => dispatch({ type: 'settings', patch: { roundToEven: e.target.checked } })} />
+            Round to even pixels
+          </label>
+          <span className="spacer" />
+          <label className="inline">
+            Show sizes in
+            <UnitSelect ariaLabel="Display unit" value={settings.displayUnit} onChange={(displayUnit) => dispatch({ type: 'settings', patch: { displayUnit } })} />
+          </label>
+        </div>
+      </fieldset>
 
       {error && (
         <div className="banner" role="alert">
@@ -127,7 +133,18 @@ export function App() {
         </div>
       )}
 
-      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : tab === 'patterns' ? <PatternsView /> : tab === 'model' ? <ModelView /> : <SpecView />}
+      {locked && newer && (
+        <div className="banner notice-banner" role="status">
+          <span>
+            This project was saved by a newer version of ScreensPro{newer.writtenBy ? ` (${newer.writtenBy})` : ''}. It is open read-only, because this version
+            may not show everything in it. Reload the page to get the latest version.{past.length ? ' Undo returns to the project you had open.' : ''}
+          </span>
+        </div>
+      )}
+
+      <fieldset className="contents" disabled={locked}>
+        {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : tab === 'patterns' ? <PatternsView /> : tab === 'model' ? <ModelView /> : <SpecView />}
+      </fieldset>
     </div>
   );
 }

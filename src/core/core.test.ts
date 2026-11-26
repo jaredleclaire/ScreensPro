@@ -120,7 +120,7 @@ describe('project', () => {
   });
   it('rejects files that are not projects', () => {
     expect(() => parseProject('nope')).toThrow('not valid JSON');
-    expect(() => parseProject('{"schema":"other"}')).toThrow('Unsupported project schema');
+    expect(() => parseProject('{"schema":"other"}')).toThrow('not a ScreensPro project');
     const bad = { ...emptyProject(), screens: [{ kind: 'led', cols: 2, rows: 2 }] };
     expect(() => parseProject(JSON.stringify(bad))).toThrow('screens[0].tile is missing');
   });

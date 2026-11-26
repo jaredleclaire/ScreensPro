@@ -89,6 +89,8 @@ input.project-name:hover, input.project-name:focus { border-color: var(--border)
   padding: 8px 12px; background: color-mix(in srgb, var(--danger) 15%, var(--surface));
   border-bottom: 1px solid var(--danger);
 }
+fieldset.contents { display: contents; }
+.banner.notice-banner { background: color-mix(in srgb, var(--warn) 15%, var(--surface)); border-bottom-color: var(--warn); }
 
 /* ---------- screens ---------- */
 .screens-view { flex: 1; display: flex; min-height: 0; }

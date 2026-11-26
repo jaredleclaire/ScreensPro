@@ -270,7 +270,13 @@ export interface Logo {
   onDark?: boolean;
 }
 
-export const SCHEMA = 'screenspro/1';
+/**
+ * The project file format version. Bump it only when an older build would misread a file
+ * written by this one (a field changes meaning, moves or is removed), and add a migration for
+ * it in project.ts. New optional fields do not need a bump: older builds ignore them.
+ */
+export const FORMAT_VERSION = 1;
+export const SCHEMA = `screenspro/${FORMAT_VERSION}` as const;
 
 export interface Project {
   schema: typeof SCHEMA;

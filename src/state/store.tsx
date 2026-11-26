@@ -1,20 +1,29 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { demoProject, parseProject, serializeProject } from '../core/project';
+import { demoProject, loadProject, serializeProject } from '../core/project';
 import { keepDeliveries } from '../core/spec';
-import type { Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
+import { FORMAT_VERSION, type Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
 import { loadModelData, saveModelData } from './modelStore';
 
 const STORAGE_KEY = 'screenspro.project';
 const HISTORY_LIMIT = 100;
 
+/** A project read from a file saved by a newer build, which this one may not fully understand. */
+export interface NewerFile {
+  /** The project as read. While it is the current project, it can't be edited, saved or autosaved. */
+  project: Project;
+  version: number;
+  writtenBy: string | null;
+}
+
 interface State {
   project: Project;
   past: Project[];
   future: Project[];
+  newer: NewerFile | null;
 }
 
 type Action =
-  | { type: 'load'; project: Project }
+  | { type: 'load'; project: Project; newer?: NewerFile | null }
   | { type: 'rename'; name: string }
   | { type: 'settings'; patch: Partial<ProjectSettings> }
   | { type: 'addScreen'; screen: Screen; afterId?: string }
@@ -103,38 +112,56 @@ function edit(project: Project, action: Action): Project {
   }
 }
 
-function reducer(state: State, action: Action): State {
+/** Whether the current project came from a newer build's file, so it must not be changed or saved. */
+export const isNewerFile = (state: Pick<State, 'project' | 'newer'>): boolean => state.newer?.project === state.project;
+
+/** NewerFile details for a loaded file, when it came from a newer build. */
+export const newerFile = (loaded: { project: Project; version: number; writtenBy: string | null }): NewerFile | null =>
+  loaded.version > FORMAT_VERSION ? loaded : null;
+
+export function reducer(state: State, action: Action): State {
   if (action.type === 'undo') {
     const prev = state.past.at(-1);
-    return prev ? { project: prev, past: state.past.slice(0, -1), future: [state.project, ...state.future] } : state;
+    return prev ? { ...state, project: prev, past: state.past.slice(0, -1), future: [state.project, ...state.future] } : state;
   }
   if (action.type === 'redo') {
     const [next, ...rest] = state.future;
-    return next ? { project: next, past: [...state.past, state.project], future: rest } : state;
+    return next ? { ...state, project: next, past: [...state.past, state.project], future: rest } : state;
   }
   if (action.type === 'hydrateModel') {
     // The autosaved model arriving from IndexedDB completes the load; it is not an edit to undo.
     const { model } = state.project;
     if (!model || model.data) return state;
-    return { ...state, project: { ...state.project, model: action.data ? { ...model, data: action.data } : null } };
+    const project = { ...state.project, model: action.data ? { ...model, data: action.data } : null };
+    return { ...state, project, newer: isNewerFile(state) ? { ...state.newer!, project } : state.newer };
   }
+  if (action.type === 'load') {
+    // Undo still returns to the project that was open before.
+    return { project: action.project, past: [...state.past, state.project].slice(-HISTORY_LIMIT), future: [], newer: action.newer ?? null };
+  }
+  // A file from a newer build is shown as read: editing it would save a copy missing what this build can't see.
+  if (isNewerFile(state)) return state;
   const project = edit(state.project, action);
   if (project === state.project) return state;
-  return { project, past: [...state.past, state.project].slice(-HISTORY_LIMIT), future: [] };
+  return { ...state, project, past: [...state.past, state.project].slice(-HISTORY_LIMIT), future: [] };
 }
 
 function initialState(): State {
-  let project: Project | null = null;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) project = parseProject(saved);
+    if (saved) {
+      const loaded = loadProject(saved);
+      return { project: loaded.project, past: [], future: [], newer: newerFile(loaded) };
+    }
   } catch {
     // Unreadable or unavailable storage: fall through to the demo project.
   }
-  return { project: project ?? demoProject(), past: [], future: [] };
+  return { project: demoProject(), past: [], future: [], newer: null };
 }
 
 interface Store extends State {
+  /** The current project came from a newer build's file and is read-only. */
+  locked: boolean;
   dispatch: (action: Action) => void;
 }
 
@@ -151,21 +178,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (pending) loadModelData().then((data) => dispatch({ type: 'hydrateModel', data }));
   }, [pending]);
 
+  // Nothing is autosaved while a newer build's file is open, so the copy in storage keeps everything it holds.
+  const locked = isNewerFile(state);
   useEffect(() => {
+    if (locked) return;
     try {
       const light = model ? { ...state.project, model: { ...model, data: '' } } : state.project;
       localStorage.setItem(STORAGE_KEY, serializeProject(light));
     } catch {
       // Storage full or blocked: the project still lives in memory and can be saved to a file.
     }
-  }, [state.project, model]);
+  }, [state.project, model, locked]);
 
   const data = model?.data ?? null;
   useEffect(() => {
-    if (data !== '') saveModelData(data);
-  }, [data]);
+    if (!locked && data !== '') saveModelData(data);
+  }, [data, locked]);
 
-  const store = useMemo(() => ({ ...state, dispatch }), [state]);
+  const store = useMemo(() => ({ ...state, locked, dispatch }), [state, locked]);
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
 
