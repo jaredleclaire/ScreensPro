@@ -135,4 +135,10 @@ Physical dimensions are stored in millimeters. The project file schema is define
 
 ## Fonts
 
-Pattern text is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/), bundled with the app so patterns render identically on every machine. JetBrains Mono is licensed under the SIL Open Font License 1.1; the license text ships in `node_modules/@fontsource/jetbrains-mono/LICENSE`.
+Pattern text is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/), bundled with the app so patterns render identically on every machine. JetBrains Mono is licensed under the SIL Open Font License 1.1; its license text ships in the build's `THIRD-PARTY-NOTICES.txt`.
+
+## License
+
+ScreensPro is open source under the [MIT License](LICENSE).
+
+Minifying strips the license comments from bundled packages, so the app and website builds each write a `THIRD-PARTY-NOTICES.txt` next to their output, with the name, version and full license text of every package that ends up in it (`build/thirdPartyNotices.mjs`). The docs page "License and Privacy" links to both and covers data handling and the trademarks the docs mention.

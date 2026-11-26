@@ -5,3 +5,6 @@
 export const APP_URL = '/app/';
 
 export const DOCS_URL = '/docs/';
+
+/** The source code. ScreensPro is open source under the MIT License. */
+export const REPO_URL = 'https://github.com/jaredleclaire/ScreensPro';

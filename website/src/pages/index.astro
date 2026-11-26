@@ -3,7 +3,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import '../styles/home.css';
 import { existsSync } from 'node:fs';
-import { APP_URL, DOCS_URL } from '../site';
+import { APP_URL, DOCS_URL, REPO_URL } from '../site';
 
 // The 3D view shows this set model when the file exists, and the demo show's placed screens when it does not.
 const demoModel = existsSync(new URL('../../public/demo-set.glb', import.meta.url)) ? '/demo-set.glb' : undefined;
@@ -321,6 +321,8 @@ const outputs = [
 			<span>ScreensPro</span>
 			<a href={DOCS_URL}>Docs</a>
 			<a href={`${DOCS_URL}reference/glossary/`}>Glossary</a>
+			<a href={REPO_URL}>Source</a>
+			<a href={`${DOCS_URL}reference/license/`}>MIT License</a>
 		</footer>
 
 		<script>

@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { thirdPartyNotices } from '../build/thirdPartyNotices.mjs';
 
 // The workflow explainer on the home page runs the app's own math (scaling, packing),
 // so it imports straight from the app's core folder one level up.
@@ -13,6 +14,13 @@ export default defineConfig({
 	site: 'https://screenspro.app',
 	vite: {
 		resolve: { alias: { '@core': core, '@viewer': viewer } },
+		plugins: [
+			thirdPartyNotices({
+				heading: 'screenspro.app website: open-source packages included in this build, with their licenses.',
+				// Loaded from CSS, and copied in by Starlight's search indexer, so not in the bundle.
+				include: ['@fontsource/jetbrains-mono', 'pagefind'],
+			}),
+		],
 		server: { fs: { allow: ['..'] } },
 	},
 	integrations: [
@@ -59,6 +67,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Glossary', slug: 'docs/reference/glossary' },
 						{ label: 'Project File', slug: 'docs/reference/project-file' },
+						{ label: 'License and Privacy', slug: 'docs/reference/license' },
 					],
 				},
 			],
