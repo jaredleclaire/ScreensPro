@@ -4,7 +4,8 @@
  * One SVG stage shows the demo show's six screens. As the reader scrolls through
  * the steps, the same six rectangles move between "scenes": building one wall from
  * tiles, physical size, native resolution, design resolution, design raster,
- * delivery, mapping and spec sheet.
+ * delivery, mapping and spec sheet. For the 3D step the stage hands over to the app's
+ * own 3D viewer (see view3d.ts), and takes back over for the spec sheet.
  *
  * Nothing here is drawn by hand. Sizes come from the app's scale math and the
  * delivery layout comes from the app's packer, imported from src/core.
@@ -15,6 +16,8 @@ import { demoProject } from '@core/project';
 import { designSize, scaleFactor } from '@core/scale';
 import { KIND_LABEL, nativeRes, pitchMm, removedTiles, sizeMm, tileCount, withRemoved } from '@core/screen';
 import type { Project, Screen, Size, TilePos } from '@core/types';
+import type { ViewerHandle } from '@viewer/viewer.js';
+import { mountStage } from './view3d';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VB = { w: 1000, h: 640 };
@@ -52,6 +55,8 @@ interface Scene {
 	ghostAlpha: number;
 	/** The spec sheet page behind the screens. */
 	paperAlpha: number;
+	/** The 3D viewer over the stage. Omitted = hidden. */
+	viewAlpha?: number;
 	caption: string;
 }
 
@@ -220,6 +225,17 @@ function build(density: number, allowRotation: boolean, removed: TilePos[]): Mod
 		{ ...designed, subs: placed.map((p) => `${p.x}, ${p.y}`), frameAlpha: 1, frameLabel: `DESIGN RASTER  ${px(rasterPx)}`, ghostAlpha: 0, paperAlpha: 0, caption: `Design raster: ${px(rasterPx)} px` },
 		{ ...delivered, subs: regions.map((r) => `${r.dst.x}, ${r.dst.y}`), frameAlpha: 1, frameLabel: `DELIVERY  ${px(layout.size)}`, ghostAlpha: 0, paperAlpha: 0, caption: `Delivery: ${px(layout.size)} px, ${fill}% filled` },
 		{ ...mapRight, subs: regions.map(() => none), frameAlpha: 1, frameLabel: `DELIVERY  ${px(layout.size)}`, ghostAlpha: 1, paperAlpha: 0, caption: 'One mapping between the two rasters, exported for every tool' },
+		{
+			...mapRight,
+			subs: regions.map(() => none),
+			alphas: screens.map(() => 0),
+			frameAlpha: 0,
+			frameLabel: none,
+			ghostAlpha: 0,
+			paperAlpha: 0,
+			viewAlpha: 1,
+			caption: 'On the stage: every screen where it is built, showing its native test pattern',
+		},
 		{ ...onPaper, subs: regions.map(() => none), frameAlpha: 1, frameLabel: none, ghostAlpha: 0, paperAlpha: 1, caption: 'Spec sheet: what everyone works from' },
 	];
 
@@ -295,6 +311,11 @@ function start(root: HTMLElement) {
 	const replay = root.querySelector<HTMLButtonElement>('[data-replay]')!;
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const narrow = matchMedia('(max-width: 900px)');
+	const view = root.querySelector<HTMLElement>('[data-stage-view]')!;
+	const viewHost = view.querySelector<HTMLElement>('[data-viewer]')!;
+	const viewTouch = view.querySelector<HTMLButtonElement>('[data-view-touch]')!;
+	const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+	const hintText = hint.textContent ?? '';
 
 	// Tiles missing from the wall, as tile indexes in reading order. Starts as the demo show has it; the reader can change it.
 	const wallCols = base.screens[WALL].kind === 'led' ? base.screens[WALL].cols : 1;
@@ -452,6 +473,51 @@ function start(root: HTMLElement) {
 		applyTiles();
 	}
 
+	// ---------------------------------------------------------------- 3D step
+
+	const viewStep = model.scenes.findIndex((s) => s.viewAlpha);
+	let viewer: ViewerHandle | null = null;
+	let mounting = false;
+	// The removed tiles the viewer was built with: it is rebuilt when the reader has changed them.
+	let viewerKey = '';
+	let viewShown = false;
+
+	function mountView() {
+		const key = [...removed].sort((a, b) => a - b).join(',');
+		if (mounting || (viewer && key === viewerKey)) return;
+		mounting = true;
+		void mountStage(viewHost, model.screens, view.dataset.model).then((handle) => {
+			viewer?.destroy();
+			viewer = handle;
+			viewerKey = key;
+			mounting = false;
+			viewer.setSpin(viewShown && !reduced.matches);
+		});
+	}
+
+	/** Fade the viewer over the stage. It loads as the step comes near and turns slowly while shown. */
+	function showView(alpha: number, t: number) {
+		if (Math.abs(t - viewStep) < 3) mountView();
+		const shown = alpha > 0.5;
+		view.style.opacity = alpha.toFixed(2);
+		view.style.visibility = alpha > 0.01 ? 'visible' : 'hidden';
+		view.classList.toggle('shown', shown);
+		if (shown === viewShown) return;
+		viewShown = shown;
+		view.setAttribute('aria-hidden', String(!shown));
+		viewer?.setSpin(shown && !reduced.matches);
+		hint.textContent = shown ? (narrow.matches ? '' : 'Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom. Double-click to reset.') : hintText;
+		// On a phone the stage sits over the page, so the viewer only takes touches once asked to.
+		if (!shown) setTouch(false);
+	}
+
+	function setTouch(on: boolean) {
+		view.classList.toggle('live', on);
+		viewTouch.textContent = on ? 'Done' : 'Explore in 3D';
+		viewTouch.setAttribute('aria-pressed', String(on));
+	}
+	viewTouch.addEventListener('click', () => setTouch(!view.classList.contains('live')));
+
 	/** Position along the steps: 0 at the first step, 1 at the second, fractions between. */
 	function position(): number {
 		const mid = innerHeight * (narrow.matches ? 0.72 : 0.5);
@@ -543,6 +609,7 @@ function start(root: HTMLElement) {
 		frameLabel.setAttribute('opacity', ((near.frameLabelAlpha ?? near.frameAlpha) * textAlpha).toFixed(2));
 		ghostLayer.setAttribute('opacity', lerp(A.ghostAlpha, B.ghostAlpha, e).toFixed(2));
 		paperLayer.setAttribute('opacity', lerp(A.paperAlpha, B.paperAlpha, e).toFixed(2));
+		showView(lerp(A.viewAlpha ?? 0, B.viewAlpha ?? 0, e), t);
 
 		caption = near.caption;
 		if (hovered < 0) showReadout();

@@ -485,7 +485,7 @@ export function mountViewer(host, scene) {
   const items = scene.screens.map((s) => {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, faceCanvas(s));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.image || faceCanvas(s));
     finishTexture(gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
     const [r, g, b] = hexToRgb(s.color);
     // The back of a screen is a muted version of its color, with no label.
@@ -592,11 +592,27 @@ export function mountViewer(host, scene) {
   const home = { yaw: 0.45, pitch: 0.32, dist: (radius / Math.sin(FOV / 2)) * 0.8, target: center };
   let cam = { ...home, target: [...home.target] };
 
-  function draw() {
+  // An optional slow turn around the stage, for pages that show the viewer unattended.
+  // It stops for good once the camera is moved by hand, until the view is reset.
+  let drag = null;
+  let spinWanted = false;
+  let handled = false;
+  let lastTime = 0;
+  const spinning = () => spinWanted && !handled && !drag;
+
+  function draw(time) {
     frame = 0;
     const w = canvas.width;
     const h = canvas.height;
     if (!w || !h || destroyed) return;
+    if (spinning()) {
+      const now = typeof time === 'number' ? time : performance.now();
+      if (lastTime) cam.yaw += Math.min(0.05, (now - lastTime) / 1000) * 0.18;
+      lastTime = now;
+      redraw();
+    } else {
+      lastTime = 0;
+    }
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.93, 0.94, 0.955, 1);
     gl.enable(gl.DEPTH_TEST);
@@ -729,17 +745,19 @@ export function mountViewer(host, scene) {
   for (const warning of model ? model.warnings : []) note(warning);
 
   const zoom = (factor) => {
+    handled = true;
     cam.dist = Math.min(home.dist * 6, Math.max(home.dist / 40, cam.dist * factor));
     redraw();
   };
   const reset = () => {
     cam = { ...home, target: [...home.target] };
+    handled = false;
     redraw();
   };
 
-  let drag = null;
   const onDown = (e) => {
     drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2 };
+    handled = true;
     canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e) => {
@@ -792,6 +810,10 @@ export function mountViewer(host, scene) {
 
   return {
     setSurfaces,
+    setSpin(on) {
+      spinWanted = !!on;
+      redraw();
+    },
     destroy() {
       destroyed = true;
       if (frame) cancelAnimationFrame(frame);

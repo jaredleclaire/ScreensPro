@@ -475,38 +475,39 @@ svg.stage.editing .hole.show:hover {
 	line-height: 1.08;
 	letter-spacing: -0.025em;
 }
-.view3d {
-	display: grid;
-	grid-template-columns: minmax(270px, 380px) minmax(0, 1.9fr);
-	gap: clamp(24px, 4vw, 64px);
-	align-items: center;
-}
-.view3d h2 {
-	margin-bottom: 20px;
-}
-.view3d .text-link {
-	display: inline-block;
-	margin-top: 12px;
-}
-.view3d-stage .hint {
-	margin-top: 10px;
-}
-/* The app's viewer, as it appears on a spec sheet. */
-.viewer {
+/* The 3D step: the app's own viewer, faded in over the stage. */
+.stage-panel {
 	position: relative;
-	min-height: 120px;
 }
-.viewer canvas {
+.stage-view {
+	position: absolute;
+	inset: 0;
+	visibility: hidden;
+	opacity: 0;
+	background: #edeff3;
+}
+.stage-view-host {
+	position: absolute;
+	inset: 0;
+}
+.stage-view canvas {
 	display: block;
 	width: 100%;
-	aspect-ratio: 16 / 9;
-	border: 1px solid var(--border);
-	border-radius: 12px;
+	height: 100%;
 	cursor: grab;
 	touch-action: none;
 }
-.viewer canvas:active {
+.stage-view canvas:active {
 	cursor: grabbing;
+}
+.stage-view .viewer-note {
+	position: absolute;
+	left: 12px;
+	bottom: 8px;
+	color: #4b5260;
+}
+.stage-view-touch {
+	display: none;
 }
 .viewer-note {
 	margin: 6px 0 0;
@@ -624,8 +625,19 @@ svg.stage.editing .hole.show:hover {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0;
 	}
-	.view3d {
-		grid-template-columns: minmax(0, 1fr);
+	/* The pinned stage covers the page, so the viewer leaves touches to scrolling until asked for them. */
+	.stage-view:not(.live) canvas,
+	.stage-view:not(.live) .viewer-ui {
+		pointer-events: none;
+	}
+	.stage-view:not(.live) .viewer-ui {
+		opacity: 0;
+	}
+	.stage-view.shown .stage-view-touch {
+		display: block;
+		position: absolute;
+		left: 10px;
+		bottom: 10px;
 	}
 	.stage-col {
 		order: 1;

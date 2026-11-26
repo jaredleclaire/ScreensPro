@@ -12,6 +12,8 @@ export interface ViewerScreen {
   rz: number;
   /** Removed tiles, cut out of the face: fractions of its width and height from the top-left as the audience sees it. */
   holes?: { x: number; y: number; w: number; h: number }[];
+  /** A picture for the face in place of the name card, such as the screen's test pattern. Transparent where tiles are removed. */
+  image?: TexImageSource;
 }
 
 /** A surface of the set model that shows an image in place of its material. */
@@ -57,6 +59,8 @@ export function sceneBounds(scene: ViewerScene): { min: Vec3; max: Vec3 };
 export interface ViewerHandle {
   /** Replace the surfaces showing images. The camera stays where it is. */
   setSurfaces(surfaces: ViewerSurface[] | undefined): void;
+  /** Turn the camera slowly around the stage until it is moved by hand. Off by default. */
+  setSpin(on: boolean): void;
   destroy(): void;
 }
 

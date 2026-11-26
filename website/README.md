@@ -27,7 +27,7 @@ npm run site:build
 ```
 src/pages/index.astro       Home page: hero, workflow explainer, glossary.
 src/explainer/explainer.ts  The explainer's stage. Runs the app's own scale and packing code.
-src/explainer/view3d.ts     The 3D view section. Mounts the app's own viewer.
+src/explainer/view3d.ts     The explainer's 3D step. Mounts the app's own viewer.
 src/styles/home.css         Home page styles.
 src/styles/docs.css         Docs theme (colors, fonts) on top of Starlight.
 src/content/docs/docs/      Documentation pages, in Markdown. Served under /docs/.
@@ -37,7 +37,7 @@ src/site.ts                 Where the app is served (/app/).
 
 ## The 3D view
 
-The 3D view section on the home page mounts the app's own viewer (`../src/viewer/viewer.js`). It shows the demo show's screens by position. To show a set model instead, save a `.glb` as `public/demo-set.glb` and rebuild; the export rules are in the docs page "3D Tab and Set Model".
+The explainer's 3D step mounts the app's own viewer (`../src/viewer/viewer.js`) over the stage. It shows the demo show's screens by position, each with its native test pattern. To show a set model instead, save a `.glb` as `public/demo-set.glb` and rebuild; the export rules are in the docs page "3D Tab and Set Model".
 
 ## Editing the docs
 

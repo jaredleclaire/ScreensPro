@@ -5,7 +5,7 @@ import '../styles/home.css';
 import { existsSync } from 'node:fs';
 import { APP_URL, DOCS_URL, REPO_URL } from '../site';
 
-// The 3D view shows this set model when the file exists, and the demo show's placed screens when it does not.
+// The explainer's 3D step shows this set model when the file exists, and the demo show's placed screens when it does not.
 const demoModel = existsSync(new URL('../../public/demo-set.glb', import.meta.url)) ? '/demo-set.glb' : undefined;
 
 const title = 'ScreensPro: screen specs and content templates';
@@ -20,6 +20,7 @@ const steps = [
 	{ id: 'design', short: 'Design raster', doc: 'concepts/design-rasters/' },
 	{ id: 'delivery', short: 'Delivery', doc: 'concepts/deliveries/' },
 	{ id: 'mapping', short: 'Mapping', doc: 'outputs/st-maps/' },
+	{ id: 'view', short: '3D', doc: 'outputs/set-model/' },
 	{ id: 'spec', short: 'Spec sheet', doc: 'concepts/spec-sheets/' },
 ];
 
@@ -80,7 +81,6 @@ const outputs = [
 			</a>
 			<nav aria-label="Site">
 				<a href="#workflow">Workflow</a>
-				<a href="#view-3d">3D view</a>
 				<a href="#concepts">Concepts</a>
 				<a href={DOCS_URL}>Docs</a>
 				<a class="btn small" href={APP_URL}>Open the app</a>
@@ -120,9 +120,13 @@ const outputs = [
 						</ol>
 						<div class="stage-panel">
 							<svg class="stage" viewBox="0 0 1000 640" role="group" aria-label="The demo show's six screens, rearranged at each step of the workflow"></svg>
+							<div class="stage-view" data-stage-view data-model={demoModel} aria-hidden="true">
+								<div class="stage-view-host" data-viewer></div>
+								<button type="button" class="btn small stage-view-touch" data-view-touch aria-pressed="false">Explore in 3D</button>
+							</div>
 						</div>
 						<p class="readout" data-readout aria-live="off">&nbsp;</p>
-						<p class="hint">Hover or focus a screen for its figures. Sizes and packing are computed by the app’s own code.</p>
+						<p class="hint" data-hint>Hover or focus a screen for its figures. Sizes and packing are computed by the app’s own code.</p>
 					</div>
 				</div>
 
@@ -239,8 +243,22 @@ const outputs = [
 						<a class="more" href={`${DOCS_URL}outputs/st-maps/`}>Outputs →</a>
 					</article>
 
+					<article class="step" data-step id="step-view">
+						<p class="num">8 · 3D view</p>
+						<h3>See it on the stage.</h3>
+						<p>
+							Give each screen a position and the <dfn>3D view</dfn> stands it where it is built, showing its native <dfn>test pattern</dfn>.
+							With a <dfn>set model</dfn> exported from Blender, the patterns go onto the model’s own screen surfaces.
+						</p>
+						<p>
+							It is a quick check that every pattern faces the right way and lands on the right screen, before anything is rendered. The view
+							travels inside a spec sheet’s HTML export, so anyone can orbit the stage in a browser with nothing to install.
+						</p>
+						<a class="more" href={`${DOCS_URL}outputs/set-model/`}>3D Tab and Set Model →</a>
+					</article>
+
 					<article class="step" data-step id="step-spec">
-						<p class="num">8 · Spec sheet</p>
+						<p class="num">9 · Spec sheet</p>
 						<h3>Tell everyone, and keep them current.</h3>
 						<p>
 							A <dfn>spec sheet</dfn> is the printable content specification: the screens in use, the design rasters, the delivery rasters and
@@ -255,25 +273,6 @@ const outputs = [
 				</div>
 			</section>
 
-			<section class="band view3d" id="view-3d" data-view3d>
-				<div class="view3d-text">
-					<p class="eyebrow">3D view</p>
-					<h2>See the stage, not just the rasters.</h2>
-					<p class="lede">
-						A spec sheet can carry a 3D view of the show: screens placed by position over a 1 m floor grid, or a set model exported from
-						Blender, shown as authored or with each screen's test pattern on it.
-					</p>
-					<p class="lede small">
-						It travels inside the sheet’s HTML export, so anyone can orbit the stage in a browser with nothing to install. This is the same
-						viewer, showing the demo show.
-					</p>
-					<a class="text-link" href={`${DOCS_URL}outputs/set-model/`}>3D Tab and Set Model →</a>
-				</div>
-				<div class="view3d-stage">
-					<div class="viewer" data-viewer data-model={demoModel}></div>
-					<p class="hint">Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom. Double-click to reset.</p>
-				</div>
-			</section>
 
 			<section class="band" id="concepts">
 				<p class="eyebrow">Concepts</p>
@@ -331,7 +330,6 @@ const outputs = [
 
 		<script>
 			import '../explainer/explainer.ts';
-			import '../explainer/view3d.ts';
 		</script>
 	</body>
 </html>
