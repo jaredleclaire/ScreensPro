@@ -5,6 +5,7 @@ import { useStore } from './state/store';
 import { NumberInput, TextInput } from './ui/fields';
 import { DeliveryView } from './views/DeliveryView';
 import { DesignView } from './views/DesignView';
+import { ModelView } from './views/ModelView';
 import { PatternsView } from './views/PatternsView';
 import { ScreensView } from './views/ScreensView';
 import { SpecView } from './views/SpecView';
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'design', label: 'Design' },
   { id: 'delivery', label: 'Delivery' },
   { id: 'patterns', label: 'Patterns' },
+  { id: 'model', label: '3D' },
   { id: 'spec', label: 'Specs' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -125,7 +127,7 @@ export function App() {
         </div>
       )}
 
-      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : tab === 'patterns' ? <PatternsView /> : <SpecView />}
+      {tab === 'screens' ? <ScreensView /> : tab === 'design' ? <DesignView /> : tab === 'delivery' ? <DeliveryView /> : tab === 'patterns' ? <PatternsView /> : tab === 'model' ? <ModelView /> : <SpecView />}
     </div>
   );
 }

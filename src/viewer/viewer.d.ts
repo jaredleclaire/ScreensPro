@@ -14,10 +14,19 @@ export interface ViewerScreen {
   holes?: { x: number; y: number; w: number; h: number }[];
 }
 
+/** A surface of the set model that shows an image in place of its material. */
+export interface ViewerSurface {
+  object: string;
+  material: string;
+  /** Image URL, usually a PNG data URL, mapped onto the surface's UVs with v = 0 at the top. */
+  image: string;
+}
+
 export interface ViewerScene {
   screens: ViewerScreen[];
-  /** A .glb set model, as bytes or base64. Drawn as authored. */
+  /** A .glb set model, as bytes or base64. Drawn as authored, apart from `surfaces`. */
   model?: string | Uint8Array;
+  surfaces?: ViewerSurface[];
 }
 
 export interface GlbStats {
@@ -28,7 +37,7 @@ export interface GlbStats {
 
 /** Decoded model. Only the parts the app reads are typed. */
 export interface Glb {
-  prims: { positions: Float32Array; normals: Float32Array; uvs: Float32Array | null; indices: Uint32Array | null; world: Float32Array; material: { base: number[]; emissive: number[]; baseTex: unknown; emissiveTex: unknown } }[];
+  prims: { object: string; positions: Float32Array; normals: Float32Array; uvs: Float32Array | null; indices: Uint32Array | null; world: Float32Array; material: { name: string; base: number[]; emissive: number[]; baseTex: unknown; emissiveTex: unknown } }[];
   images: ({ mime: string; bytes: Uint8Array } | null)[];
   bounds: { min: number[]; max: number[] };
   stats: GlbStats;
@@ -45,4 +54,10 @@ export function screenMatrix(s: ViewerScreen): Float32Array;
 export function transform(m: Float32Array, p: Vec3): Vec3;
 export function screenCorners(s: ViewerScreen): Vec3[];
 export function sceneBounds(scene: ViewerScene): { min: Vec3; max: Vec3 };
-export function mountViewer(host: HTMLElement, scene: ViewerScene): { destroy(): void };
+export interface ViewerHandle {
+  /** Replace the surfaces showing images. The camera stays where it is. */
+  setSurfaces(surfaces: ViewerSurface[] | undefined): void;
+  destroy(): void;
+}
+
+export function mountViewer(host: HTMLElement, scene: ViewerScene): ViewerHandle;

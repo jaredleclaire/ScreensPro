@@ -335,12 +335,13 @@ export function readGlb(bytes) {
     return { image: source, wrapS: sampler.wrapS || 10497, wrapT: sampler.wrapT || 10497, texCoord: ref.texCoord || 0 };
   };
 
-  const materials = (json.materials || []).map((m) => {
+  const materials = (json.materials || []).map((m, i) => {
     const pbr = m.pbrMetallicRoughness || {};
     const ext = m.extensions || {};
     const f = pbr.baseColorFactor || [1, 1, 1, 1];
     const strength = ext.KHR_materials_emissive_strength ? ext.KHR_materials_emissive_strength.emissiveStrength : 1;
     return {
+      name: m.name || `Material ${i + 1}`,
       base: [toSrgb(f[0]), toSrgb(f[1]), toSrgb(f[2]), f[3]],
       baseTex: texture(pbr.baseColorTexture),
       emissive: (m.emissiveFactor || [0, 0, 0]).map((v) => toSrgb(v * strength)),
@@ -350,7 +351,7 @@ export function readGlb(bytes) {
       cutoff: m.alphaMode === 'MASK' ? (m.alphaCutoff === undefined ? 0.5 : m.alphaCutoff) : 0,
     };
   });
-  const DEFAULT_MATERIAL = { base: [0.82, 0.82, 0.82, 1], baseTex: null, emissive: [0, 0, 0], emissiveTex: null, unlit: false, blend: false, cutoff: 0 };
+  const DEFAULT_MATERIAL = { name: 'No material', base: [0.82, 0.82, 0.82, 1], baseTex: null, emissive: [0, 0, 0], emissiveTex: null, unlit: false, blend: false, cutoff: 0 };
 
   const prims = [];
   const min = [Infinity, Infinity, Infinity];
@@ -363,6 +364,8 @@ export function readGlb(bytes) {
     const world = mul(parent, nodeMatrix(node));
     if (node.mesh !== undefined) {
       meshes++;
+      // Blender writes object names on nodes and mesh data names on meshes.
+      const object = node.name || json.meshes[node.mesh].name || `Object ${index + 1}`;
       for (const prim of json.meshes[node.mesh].primitives) {
         if ((prim.mode === undefined ? 4 : prim.mode) !== 4 || prim.attributes.POSITION === undefined) {
           warnings.add('Lines and points in the model are not shown.');
@@ -374,6 +377,7 @@ export function readGlb(bytes) {
         const mapped = material.baseTex || material.emissiveTex;
         const uvSet = prim.attributes[`TEXCOORD_${mapped ? mapped.texCoord : 0}`];
         prims.push({
+          object,
           positions,
           normals: prim.attributes.NORMAL === undefined ? computeNormals(positions, indices) : floats(prim.attributes.NORMAL),
           uvs: uvSet === undefined ? null : floats(uvSet),
@@ -410,8 +414,10 @@ export function readGlb(bytes) {
 
 /**
  * Draw `scene` into `host` and make it orbitable. `scene.model`, when present, is a .glb
- * as bytes or base64 and is drawn as authored. Returns a handle whose destroy() releases
- * the listeners and the GL context's resources.
+ * as bytes or base64 and is drawn as authored, except the surfaces in `scene.surfaces`,
+ * which show the image given for them. Returns a handle whose setSurfaces() swaps those
+ * images without moving the camera, and whose destroy() releases the listeners and the
+ * GL context's resources.
  */
 export function mountViewer(host, scene) {
   host.textContent = '';
@@ -430,7 +436,7 @@ export function mountViewer(host, scene) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
   if (!gl) {
     host.textContent = 'The 3D view needs WebGL 2, which this browser does not provide.';
-    return { destroy() {} };
+    return { setSurfaces() {}, destroy() {} };
   }
 
   const compile = (type, src) => {
@@ -527,12 +533,48 @@ export function mountViewer(host, scene) {
     indices: p.indices ? buffer(gl.ELEMENT_ARRAY_BUFFER, p.indices) : null,
     count: p.indices ? p.indices.length : p.positions.length / 3,
     world: p.world,
+    key: `${p.object}\n${p.material.name}`,
     material: p.material,
     baseTex: p.uvs ? textureFor(p.material.baseTex) : null,
     emissiveTex: p.uvs ? textureFor(p.material.emissiveTex) : null,
   }));
   // Opaque surfaces first, so see-through ones blend over them.
   parts.sort((a, b) => Number(a.material.blend) - Number(b.material.blend));
+
+  // Surfaces showing an image in place of their material, keyed by object and material name.
+  // An image replaces the old one only once decoded, so swapping images does not flash.
+  const surfaceKey = (object, material) => `${object}\n${material}`;
+  let overrides = new Map();
+  let surfaceToken = 0;
+  const setSurfaces = (list) => {
+    if (destroyed) return;
+    const token = ++surfaceToken;
+    const wanted = list || [];
+    Promise.all(
+      wanted.map((s) =>
+        fetch(s.image)
+          .then((r) => r.blob())
+          .then((blob) => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+          .then((bitmap) => ({ key: surfaceKey(s.object, s.material), bitmap }))
+          .catch(() => null),
+      ),
+    ).then((loaded) => {
+      if (destroyed || token !== surfaceToken) return;
+      const next = new Map();
+      for (const item of loaded) {
+        if (!item) continue;
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, item.bitmap);
+        finishTexture(gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
+        next.set(item.key, tex);
+      }
+      for (const tex of overrides.values()) gl.deleteTexture(tex);
+      overrides = next;
+      redraw();
+    });
+  };
+  if (model) setSurfaces(scene.surfaces);
 
   // Frame the model when there is one, otherwise the screens standing on the floor.
   let bounds = sceneBounds(scene);
@@ -618,10 +660,34 @@ export function mountViewer(host, scene) {
       gl.drawArrays(gl.TRIANGLE_FAN, 0, 4);
     }
 
-    // The set model, as authored.
+    // The set model, as authored except where a surface shows an image.
     gl.uniform1f(U.uBackFlat, 0);
     for (const part of parts) {
       const m = part.material;
+      // An image needs UVs to map it; without them the surface stays as authored.
+      const image = part.uvs ? overrides.get(part.key) : undefined;
+      if (image) {
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        attribute(aPos, part.positions, 3, 0, 0);
+        attribute(aNormal, part.normals, 3, 0, 0);
+        attribute(aUv, part.uvs, 2, 0, 0);
+        useTextures(image, null);
+        gl.uniformMatrix4fv(U.uMvp, false, mul(vp, part.world));
+        gl.uniformMatrix4fv(U.uModel, false, part.world);
+        // Unlit, as an LED face reads, and see-through where tiles are removed.
+        gl.uniform4f(U.uBase, 1, 1, 1, 1);
+        gl.uniform3f(U.uEmissive, 0, 0, 0);
+        gl.uniform1f(U.uLit, 0);
+        gl.uniform1f(U.uCutoff, 0.5);
+        if (part.indices) {
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.indices);
+          gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
+        } else {
+          gl.drawArrays(gl.TRIANGLES, 0, part.count);
+        }
+        continue;
+      }
       if (m.blend) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -725,6 +791,7 @@ export function mountViewer(host, scene) {
   redraw();
 
   return {
+    setSurfaces,
     destroy() {
       destroyed = true;
       if (frame) cancelAnimationFrame(frame);

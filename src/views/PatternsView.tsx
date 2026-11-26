@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zip } from '../core/zip';
-import { ensurePatternFont, PATTERN_FONT } from '../render/font';
+import { ensurePatternFont } from '../render/font';
 import { loadLogoImage } from '../render/logo';
 import { buildJobs, renderPng, slug, tooLarge, type JobKind, type JobOptions, type PatternJob } from '../render/jobs';
-import { DEFAULT_PATTERN, type PatternOptions } from '../render/pattern';
+import { type PatternOptions } from '../render/pattern';
+import { loadOptions, loadShowLogo, OPTIONS_KEY, SHOW_LOGO_KEY } from '../render/patternSettings';
 import { useStore } from '../state/store';
 import { download } from '../ui/download';
 import { Field, NumberInput } from '../ui/fields';
@@ -24,55 +25,6 @@ const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily' | 'logo
   { key: 'labels', label: 'Name and sizes' },
   { key: 'coordinates', label: 'Origin mark and (x,y) in rasters' },
 ];
-
-const DEFAULT_OPTIONS: JobOptions = {
-  pattern: { ...DEFAULT_PATTERN, fontFamily: PATTERN_FONT },
-  transparent: true,
-  version: 1,
-  include: { native: true, 'screen-design': true, design: true, delivery: true, matte: false },
-};
-
-const OPTIONS_KEY = 'screenspro.patternOptions';
-/** Whether the logo is drawn on patterns: 'false' when unticked, otherwise on. */
-const SHOW_LOGO_KEY = 'screenspro.patternLogo';
-
-function loadShowLogo(): boolean {
-  try {
-    return localStorage.getItem(SHOW_LOGO_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-}
-
-/**
- * The options as last left, kept in the browser so they survive switching tabs and
- * reloading. Only known switches of the right type are taken from what was saved, so
- * an option added later starts at its default.
- */
-function loadOptions(): JobOptions {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null');
-    if (typeof saved !== 'object' || saved === null) return DEFAULT_OPTIONS;
-    const o = saved as Record<string, unknown>;
-    const flags = <T extends object>(defaults: T, from: unknown): T => {
-      const out = { ...defaults };
-      if (typeof from === 'object' && from !== null)
-        for (const key of Object.keys(defaults) as (keyof T)[]) {
-          const v = (from as Record<string, unknown>)[key as string];
-          if (typeof defaults[key] === 'boolean' && typeof v === 'boolean') out[key] = v as T[keyof T];
-        }
-      return out;
-    };
-    return {
-      pattern: flags(DEFAULT_OPTIONS.pattern, o.pattern),
-      include: flags(DEFAULT_OPTIONS.include, o.include),
-      transparent: typeof o.transparent === 'boolean' ? o.transparent : DEFAULT_OPTIONS.transparent,
-      version: typeof o.version === 'number' && Number.isInteger(o.version) && o.version >= 0 ? o.version : DEFAULT_OPTIONS.version,
-    };
-  } catch {
-    return DEFAULT_OPTIONS;
-  }
-}
 
 export function PatternsView() {
   const { project } = useStore();

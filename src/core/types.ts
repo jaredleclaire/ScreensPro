@@ -226,8 +226,22 @@ export interface ProjectSettings extends ScaleContext {
 }
 
 /**
- * A 3D model of the set, authored elsewhere (typically Blender) and shown as exported:
- * its own geometry, materials and textures. Stored inside the project so a project
+ * A surface of the set model set by hand, overriding name matching. A surface is one
+ * object's use of one material, so an object with several materials has several.
+ */
+export interface SurfaceAssignment {
+  /** Object name, as exported (a glTF node). */
+  object: string;
+  /** Material name. */
+  material: string;
+  /** The screen whose native test pattern the surface shows, or null to show it as authored. */
+  screenId: string | null;
+}
+
+/**
+ * A 3D model of the set, authored elsewhere (typically Blender). Surfaces are shown as
+ * exported, with their own materials and textures, except those assigned to a screen,
+ * which show that screen's native test pattern. Stored inside the project so a project
  * file, and every HTML spec export, stays a single self-contained file.
  */
 export interface SetModel {
@@ -238,6 +252,10 @@ export interface SetModel {
   meshes: number;
   triangles: number;
   textures: number;
+  /** Match surfaces to screens by material or object name. Omitted = on. */
+  matchNames?: boolean;
+  /** Surfaces set by hand. Omitted = none. */
+  surfaces?: SurfaceAssignment[];
 }
 
 /** A logo for spec sheets and test patterns, kept inside the project so files and exports stay self-contained. */
@@ -262,7 +280,7 @@ export interface Project {
   designRasters: DesignRaster[];
   deliveries: Delivery[];
   specSheets: SpecSheet[];
-  /** When set, 3D views show this model instead of the screens' own positions. */
+  /** When set, 3D views show this model instead of the screens' own positions. Configured on the 3D tab. */
   model: SetModel | null;
   /** Shown in spec sheet headers and, optionally, on test patterns. */
   logo: Logo | null;

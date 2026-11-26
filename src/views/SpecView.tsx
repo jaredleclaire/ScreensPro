@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { newId } from '../core/project';
 import { issueRevision, nextRevisionLabel, pendingChanges, revisionStatus } from '../core/revisions';
-import { encodeBase64, modelBytes } from '../core/scene';
+import { projectSurfaces, screensOnModel } from '../core/surfaces';
 import { blockPrints, FIELD_HINTS, moveItem, newSpecSheet, textBlock } from '../core/spec';
 import type { Project, Screen, ScreenListLayout, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
+import { nativePatternImages, SHEET_PATTERN_SIDE } from '../render/surfacePatterns';
 import { screenThumbs } from '../render/thumbs';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
 import { Field, TextArea, TextInput } from '../ui/fields';
-import { readGlb } from '../viewer/viewer.js';
 import { LogoControl } from './LogoControl';
 import { sheetScene, SpecDocument, type TextBlock } from './SpecDocument';
+import { usePatternImages } from './usePatternImages';
 
 const TEMPLATE_PARTS: { key: keyof SpecSheet['show']; label: string }[] = [
   { key: 'deliveryDiagram', label: 'Delivery raster diagram' },
@@ -51,6 +52,9 @@ export function SpecView() {
   const gallery = hasGallery(sheet);
   const inUse = sheet && gallery ? sheetScene(project, sheet).rows.map((r) => r.screen) : [];
   const thumbs = useScreenThumbs(inUse, gallery);
+  // Native test patterns for the set model's surfaces, when the sheet shows the model.
+  const onModel = sheet?.blocks.some((b) => b.kind === 'viewer') ? screensOnModel(projectSurfaces(project.model, project.screens), project.screens) : [];
+  const patterns = usePatternImages(project, onModel, SHEET_PATTERN_SIDE);
 
   const create = () => {
     const titles = new Set(project.specSheets.map((s) => s.title));
@@ -93,12 +97,12 @@ export function SpecView() {
     save({ deliveryIds: project.deliveries.filter((d) => chosen.has(d.id)).map((d) => d.id) });
   };
 
-  const { scene, unplaced } = sheetScene(project, sheet);
+  const { scene, unplaced } = sheetScene(project, sheet, patterns);
   const exportHtml = async () => {
     // Loaded on demand: the static renderer is only needed for exports.
     const { specHtml } = await import('./exportSpec');
     // The file is named for the revision it holds, so issued copies do not overwrite each other.
-    download(`${fileStem([sheet.title, revisionStatus(project, sheet)?.name].filter(Boolean).join(' '), 'content-spec')}.html`, specHtml(project, sheet, gallery ? await screenThumbs(inUse) : {}), 'text/html');
+    download(`${fileStem([sheet.title, revisionStatus(project, sheet)?.name].filter(Boolean).join(' '), 'content-spec')}.html`, specHtml(project, sheet, gallery ? await screenThumbs(inUse) : {}, await nativePatternImages(project, onModel, SHEET_PATTERN_SIDE)), 'text/html');
   };
 
   return (
@@ -173,13 +177,14 @@ export function SpecView() {
                 )}
                 {b.kind === 'viewer' && (
                   <>
-                    <SetModelControl />
                     <span className="field-hint">
                       {scene.model
-                        ? 'Shows the set model as exported. '
-                        : scene.screens.length
-                          ? `No set model, so this shows ${scene.screens.length} placed ${scene.screens.length === 1 ? 'screen' : 'screens'} as rectangles${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}. `
-                          : 'With no set model and no screen positions, this section is left out. '}
+                        ? `Shows the set model from the 3D tab${onModel.length ? `, with ${onModel.length === 1 ? "one screen's test pattern" : `${onModel.length} screens' test patterns`} on it` : ''}. `
+                        : project.model
+                          ? 'The set model is still loading. '
+                          : scene.screens.length
+                            ? `No set model, so this shows ${scene.screens.length} placed ${scene.screens.length === 1 ? 'screen' : 'screens'} as rectangles${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}. Import a set model on the 3D tab. `
+                            : 'With no set model and no screen positions, this section is left out. Import a set model on the 3D tab. '}
                       It is interactive in the HTML export and a still image in print.
                     </span>
                   </>
@@ -252,7 +257,7 @@ export function SpecView() {
       </aside>
 
       <div className="sheet-wrap">
-        <SpecDocument project={project} sheet={sheet} thumbs={thumbs} />
+        <SpecDocument project={project} sheet={sheet} thumbs={thumbs} patterns={patterns} />
       </div>
     </div>
   );
@@ -311,69 +316,6 @@ function RevisionsEditor({ project, sheet, onChange, onIssue }: { project: Proje
           </div>
         </details>
       ))}
-    </fieldset>
-  );
-}
-
-const mb = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`);
-
-/** Import, replace or remove the project's set model. */
-function SetModelControl() {
-  const { project, dispatch } = useStore();
-  const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
-  const { model } = project;
-
-  const load = async (file: File) => {
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const { stats } = readGlb(bytes);
-      dispatch({ type: 'setModel', model: { name: file.name, data: encodeBase64(bytes), ...stats } });
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'The file could not be read.');
-    }
-  };
-
-  return (
-    <fieldset>
-      <legend>Set model</legend>
-      {model ? (
-        <span>
-          <strong>{model.name}</strong>
-          <br />
-          {mb(modelBytes(model))} · {model.meshes.toLocaleString()} {model.meshes === 1 ? 'mesh' : 'meshes'} · {model.triangles.toLocaleString()} triangles · {model.textures} {model.textures === 1 ? 'texture' : 'textures'}
-        </span>
-      ) : (
-        <span className="field-hint">A .glb exported from Blender with its materials and textures. Turn compression off in the export settings.</span>
-      )}
-      {model && <span className="field-hint">Shared by every sheet in this project. It adds about {mb(model.data.length)} to the project file and to each HTML export.</span>}
-      {error && (
-        <span className="field-error" role="alert">
-          {error}
-        </span>
-      )}
-      <input
-        ref={input}
-        type="file"
-        accept=".glb,model/gltf-binary"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) load(file);
-          e.target.value = '';
-        }}
-      />
-      <div className="block-add">
-        <button type="button" onClick={() => input.current?.click()}>
-          {model ? 'Replace…' : 'Import .glb…'}
-        </button>
-        {model && (
-          <button type="button" onClick={() => dispatch({ type: 'setModel', model: null })}>
-            Remove
-          </button>
-        )}
-      </div>
     </fieldset>
   );
 }

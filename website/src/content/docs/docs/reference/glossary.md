@@ -14,7 +14,7 @@ description: The terms ScreensPro uses, in one place.
 - **Revision**: An issued state of a spec sheet (Rev A, Rev B, ...) with the changes since the one before. See [Revisions](/docs/concepts/revisions/).
 - **Scale mode**: How a screen's design resolution is derived: native, density, manual or factor. See [Scale Modes](/docs/concepts/scale-modes/).
 - **Screen**: An LED wall, projection surface or monitor. See [Screens](/docs/concepts/screens/).
-- **Set model**: A 3D model of the set (`.glb`), shown as exported in spec sheet 3D views. See [3D View and Set Model](/docs/outputs/set-model/).
+- **Set model**: A 3D model of the set (`.glb`), imported on the 3D tab and shown in spec sheet 3D views. Its surfaces are shown as exported, or with a screen's test pattern when named after the screen. See [3D Tab and Set Model](/docs/outputs/set-model/).
 - **Spec sheet**: A printable content specification covering one or more deliveries. See [Spec Sheets](/docs/concepts/spec-sheets/).
 - **ST map**: An image whose red and green channels give source coordinates, used to convert between the design and delivery layouts. See [ST Maps](/docs/outputs/st-maps/).
 - **Test pattern**: A labeled image of a screen, design raster or delivery, for checking mapping and geometry. See [Test Patterns](/docs/outputs/patterns/).

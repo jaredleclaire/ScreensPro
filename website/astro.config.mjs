@@ -50,7 +50,8 @@ export default defineConfig({
 						{ label: 'ST Maps', slug: 'docs/outputs/st-maps' },
 						{ label: 'After Effects Script', slug: 'docs/outputs/after-effects' },
 						{ label: 'Sharing a Spec Sheet', slug: 'docs/outputs/sharing' },
-						{ label: '3D View and Set Model', slug: 'docs/outputs/set-model' },
+						{ label: '3D Tab and Set Model', slug: 'docs/outputs/set-model' },
+						{ label: 'Preparing a Set Model', slug: 'docs/outputs/preparing-a-set-model' },
 					],
 				},
 				{

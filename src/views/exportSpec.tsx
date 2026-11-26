@@ -21,9 +21,9 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u0
  * The spec sheet as one stand-alone HTML file: markup, styles, the viewer source and
  * its scene are all inline, so it opens offline and needs no hosting.
  */
-export function specHtml(project: Project, sheet: SpecSheet, thumbs: Record<string, string> = {}): string {
-  const { scene } = sheetScene(project, sheet);
-  const body = renderToStaticMarkup(<SpecDocument project={project} sheet={sheet} thumbs={thumbs} />);
+export function specHtml(project: Project, sheet: SpecSheet, thumbs: Record<string, string> = {}, patterns: Record<string, string> = {}): string {
+  const { scene } = sheetScene(project, sheet, patterns);
+  const body = renderToStaticMarkup(<SpecDocument project={project} sheet={sheet} thumbs={thumbs} patterns={patterns} />);
   const hasViewer = body.includes('data-viewer');
   const script = hasViewer ? `<script type="module">\n${viewerSource}\nmountViewer(document.querySelector('[data-viewer]'), ${scriptJson(scene)});\n</script>` : '';
   return `<!doctype html>

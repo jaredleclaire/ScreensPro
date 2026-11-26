@@ -1,16 +1,17 @@
 import { followsContext } from '../core/scale';
-import { useEffect, useRef } from 'react';
 import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
 import type { Rect } from '../core/design';
 import { revisionStatus, type RevisionStatus } from '../core/revisions';
 import { sceneFor } from '../core/scene';
+import { projectSurfaces, viewerSurfaces } from '../core/surfaces';
 import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
 import { blockPrints, designSections, filledFields, linkify, screensInUse, specFacts, type DesignSection } from '../core/spec';
 import type { Delivery, DesignRaster, Project, Screen, ScreenListLayout, Size, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
-import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
+import type { ViewerScene } from '../viewer/viewer.js';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtRes, fmtSize } from './rows';
 import { TileGaps } from './TileGaps';
+import { Viewer3D } from './Viewer3D';
 
 export type TextBlock = Extract<SpecBlock, { kind: 'text' }>;
 
@@ -29,11 +30,18 @@ export function sheetTemplates(project: Project, sheet: SpecSheet): Template[] {
   });
 }
 
-/** Screens the sheet's templates use, and the 3D scene made from the ones that have a position. */
-export function sheetScene(project: Project, sheet: SpecSheet) {
+/**
+ * Screens the sheet's templates use, and the 3D scene: the set model, or else the screens
+ * in use that have a position. `patterns` are native test patterns by screen id, for the
+ * model's surfaces that show a screen; the set model is the whole set, so every such
+ * surface shows its pattern, whether or not the sheet covers that screen.
+ */
+export function sheetScene(project: Project, sheet: SpecSheet, patterns: Record<string, string> = {}) {
   const templates = sheetTemplates(project, sheet);
   const rows = screensInUse(templates.flatMap((t) => (t.layout ? [{ name: t.delivery.name, layout: t.layout }] : [])));
-  return { templates, rows, ...sceneFor(rows.map((r) => r.screen), project.model) };
+  const { scene, unplaced } = sceneFor(rows.map((r) => r.screen), project.model);
+  const surfaces = scene.model ? viewerSurfaces(projectSurfaces(project.model, project.screens), patterns) : [];
+  return { templates, rows, unplaced, scene: surfaces.length ? { ...scene, surfaces } : scene };
 }
 
 /** A CSS string literal. Everything but letters, digits and spaces is written as an escape, so no text can end the string or the style element. */
@@ -54,10 +62,11 @@ export function pageFooterCss(text: string): string {
  *
  * `thumbs` are the screens' test patterns as data URLs, by screen id, for the gallery
  * of screens. They are drawn on a canvas, so the caller makes them; a screen without
- * one is shown as a plain block of its color.
+ * one is shown as a plain block of its color. `patterns` are the native test patterns
+ * the set model's surfaces show, likewise by screen id.
  */
-export function SpecDocument({ project, sheet, thumbs = {} }: { project: Project; sheet: SpecSheet; thumbs?: Record<string, string> }) {
-  const { templates, rows, scene, unplaced } = sheetScene(project, sheet);
+export function SpecDocument({ project, sheet, thumbs = {}, patterns = {} }: { project: Project; sheet: SpecSheet; thumbs?: Record<string, string>; patterns?: Record<string, string> }) {
+  const { templates, rows, scene, unplaced } = sheetScene(project, sheet, patterns);
   const designs = designSections(project, templates);
   const status = revisionStatus(project, sheet);
   const prints = (b: SpecBlock) => blockPrints(b) && (b.kind !== 'viewer' || scene.screens.length > 0 || !!scene.model) && (b.kind !== 'revisions' || !!status);
@@ -90,18 +99,6 @@ export function SpecDocument({ project, sheet, thumbs = {} }: { project: Project
           ))}
         </article>
   );
-}
-
-/** Mount point for the 3D viewer. Static markup is just the empty div, which the export fills in. */
-function Viewer3D({ scene }: { scene: ViewerScene }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const screens = JSON.stringify(scene.screens);
-  const { model } = scene;
-  useEffect(() => {
-    const viewer = mountViewer(ref.current!, { screens: JSON.parse(screens), model });
-    return () => viewer.destroy();
-  }, [screens, model]);
-  return <div ref={ref} className="viewer keep" data-viewer />;
 }
 
 function ViewerSection({ title, scene, unplaced }: { title: string; scene: ViewerScene; unplaced: number }) {

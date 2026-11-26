@@ -18,7 +18,9 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
 | Spec sheets: show, screens, design rasters, delivery rasters, format and delivery sections, print to PDF | Working |
 | Spec sheet revisions: issue Rev A, Rev B ..., with the change list drafted from what was edited | Working |
-| 3D view on spec sheets: imported set model (.glb), or screens placed by position | Working (model shown as exported; the app does not retexture it) |
+| 3D tab: imported set model (.glb), or screens placed by position | Working |
+| Screen test patterns on set model surfaces, matched by material or object name or set by hand | Working |
+| 3D view on spec sheets, including the patterns on the model | Working |
 | Spec sheet export as one self-contained HTML file | Working |
 
 ## Run
@@ -77,13 +79,20 @@ A spec sheet can be printed (or saved as PDF) or exported as HTML. The HTML expo
 
 ### Set model
 
-The 3D view shows a set model when the project has one. Import a `.glb` from the 3D view section of a spec sheet; it is shown exactly as exported, with its own geometry, materials and textures, so screens look however they were textured in the authoring tool. The model belongs to the project, is embedded in the project file and in every HTML export, and autosaves to IndexedDB because it is too large for localStorage.
+The 3D tab holds the project's set model, and spec sheet 3D views show it. Import a `.glb` there. The model belongs to the project, is embedded in the project file and in every HTML export, and autosaves to IndexedDB because it is too large for localStorage. **Replace** swaps in a new export and keeps the surfaces set by hand.
 
-Exporting from Blender: use glTF Binary (`.glb`), leave Draco compression off, and keep textures as PNG or JPEG. Blender's Z-up scene is converted on export, so nothing needs rotating. Both Principled BSDF base color and Emission shaders (the usual choice for LED surfaces) carry across, with their image textures. Not supported: Draco or meshopt compression, Basis/KTX2 textures, texture mapping nodes (bake the mapping into the UVs), animation, lights and cameras. Textures count toward file size, so apply patterns at a reduced resolution.
+Surfaces are shown as exported, with their own materials and textures, so screens textured in the authoring tool look as they were made. A surface (one object's use of one material) can instead show a screen's native test pattern, drawn with the Patterns tab's options and kept up to date as the screen changes:
 
-Without a model, the view falls back to screens that have a position, set in the screen inspector and drawn as labeled rectangles over a 1 m floor grid. Positions are measured to the center of a screen's bottom edge: X to the audience's right, Y up, Z toward the audience.
+- *By name*: a surface whose material name, or failing that object name, matches a screen's name. Case, punctuation, Blender's `.001` suffixes and an `SCR_` or `Screen` prefix are ignored. Matching can be switched off.
+- *By hand*: any surface can be set to a screen, or to as authored, in the 3D tab's surface table. Choices are kept by object and material name.
 
-The viewer and its `.glb` reader are `src/viewer/viewer.js`, plain WebGL 2 with no dependencies, because the export inlines that source file as-is.
+A pattern fills the surface's UV square, upright as seen in Blender's UV editor, and replaces its material, drawn unlit. Removed LED tiles are see-through. Surfaces without UVs stay as authored, and the surface table flags UVs that leave the square or cover only part of it. Patterns are drawn at up to 2048 px on the 3D tab and 1024 px on spec sheets and in HTML exports, roughly 100–300 KB each. The naming and UV rules are written up in the docs page "Preparing a Set Model".
+
+Exporting from Blender: use glTF Binary (`.glb`), leave Draco compression off, and keep textures as PNG or JPEG. Blender's Z-up scene is converted on export, so nothing needs rotating. Both Principled BSDF base color and Emission shaders (the usual choice for LED surfaces) carry across, with their image textures. Not supported: Draco or meshopt compression, Basis/KTX2 textures, texture mapping nodes (bake the mapping into the UVs), animation, lights and cameras. Textures count toward file size, so apply patterns at a reduced resolution, or let the app draw them by matching names. Keep UVs and materials in the export.
+
+Without a model, the 3D tab and spec sheet views fall back to screens that have a position, set in the screen inspector and drawn as labeled rectangles over a 1 m floor grid. Positions are measured to the center of a screen's bottom edge: X to the audience's right, Y up, Z toward the audience.
+
+The viewer and its `.glb` reader are `src/viewer/viewer.js`, plain WebGL 2 with no dependencies, because the export inlines that source file as-is. Name matching is `src/core/surfaces.ts`.
 
 ## ST maps
 

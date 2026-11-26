@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -294,7 +294,18 @@ function parseSheet(raw: unknown, i: number, deliveryIds: Set<string>): SpecShee
 function parseModel(raw: unknown): SetModel | null {
   if (!isObj(raw) || typeof raw.data !== 'string') return null;
   const count = (v: unknown) => (isNum(v) && v >= 0 ? v : 0);
-  return { name: str(raw.name, 'model.glb'), data: raw.data, meshes: count(raw.meshes), triangles: count(raw.triangles), textures: count(raw.textures) };
+  const surfaces = (Array.isArray(raw.surfaces) ? raw.surfaces : []).flatMap((s): SurfaceAssignment[] =>
+    isObj(s) && typeof s.object === 'string' && typeof s.material === 'string' && (s.screenId === null || typeof s.screenId === 'string') ? [{ object: s.object, material: s.material, screenId: s.screenId }] : [],
+  );
+  return {
+    name: str(raw.name, 'model.glb'),
+    data: raw.data,
+    meshes: count(raw.meshes),
+    triangles: count(raw.triangles),
+    textures: count(raw.textures),
+    ...(raw.matchNames === false ? { matchNames: false } : {}),
+    ...(surfaces.length ? { surfaces } : {}),
+  };
 }
 
 /** Parse and validate a project file. Throws an Error with a readable message. */

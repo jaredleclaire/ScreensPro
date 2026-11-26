@@ -19,6 +19,6 @@ The HTML export is a single file with its styles, the 3D viewer and the scene al
 - needs no hosting
 - can be dropped on any static host if a link is wanted
 
-It is typically a few tens of kilobytes. A [set model](/docs/outputs/set-model/) is embedded in the export and adds its own size.
+It is typically a few tens of kilobytes. A [set model](/docs/outputs/set-model/) is embedded in the export and adds its own size, plus roughly 100–300 KB for each screen whose test pattern is on it.
 
 The revision appears in the export's title and file name. See [Revisions](/docs/concepts/revisions/).

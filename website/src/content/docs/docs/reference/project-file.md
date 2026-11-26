@@ -16,7 +16,7 @@ A project is a single JSON file. **Save** downloads it and **Open…** loads it.
 | `designRasters` | Each raster's density, size and the screens placed in it. |
 | `deliveries` | Each delivery's design raster, screen list and packing settings. |
 | `specSheets` | Each sheet's sections, chosen deliveries and issued revisions. |
-| `model` | The 3D set model (`.glb`, base64), or `null`. |
+| `model` | The 3D set model (`.glb`, base64), with its surfaces set by hand and whether names are matched, or `null`. |
 | `logo` | The project logo (PNG data URL), or `null`. |
 
 ## Derived, Not Stored
