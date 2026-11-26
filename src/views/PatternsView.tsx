@@ -33,6 +33,16 @@ const DEFAULT_OPTIONS: JobOptions = {
 };
 
 const OPTIONS_KEY = 'screenspro.patternOptions';
+/** Whether the logo is drawn on patterns: 'false' when unticked, otherwise on. */
+const SHOW_LOGO_KEY = 'screenspro.patternLogo';
+
+function loadShowLogo(): boolean {
+  try {
+    return localStorage.getItem(SHOW_LOGO_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 /**
  * The options as last left, kept in the browser so they survive switching tabs and
@@ -79,7 +89,14 @@ export function PatternsView() {
 
   // The logo is decoded once and handed to the pattern code as an image it can draw.
   const { logo } = project;
-  const [showLogo, setShowLogo] = useState(true);
+  const [showLogo, setShowLogo] = useState(loadShowLogo);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOW_LOGO_KEY, String(showLogo));
+    } catch {
+      // Storage full or blocked: the switch still works for this visit.
+    }
+  }, [showLogo]);
   const [logoImage, setLogoImage] = useState<{ data: string; image: HTMLImageElement } | null>(null);
   useEffect(() => {
     if (!logo) return;
