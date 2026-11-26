@@ -2,10 +2,11 @@ import { followsContext } from '../core/scale';
 import { useEffect, useRef } from 'react';
 import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
 import type { Rect } from '../core/design';
+import { revisionStatus, type RevisionStatus } from '../core/revisions';
 import { sceneFor } from '../core/scene';
 import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
 import { blockPrints, designSections, filledFields, linkify, screensInUse, specFacts, type DesignSection } from '../core/spec';
-import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecSheet } from '../core/types';
+import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
 import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtRes, fmtSize } from './rows';
@@ -34,6 +35,18 @@ export function sheetScene(project: Project, sheet: SpecSheet) {
   return { templates, rows, ...sceneFor(rows.map((r) => r.screen), project.model) };
 }
 
+/** A CSS string literal. Everything but letters, digits and spaces is written as an escape, so no text can end the string or the style element. */
+const cssString = (s: string) => `"${s.replace(/[^A-Za-z0-9 ]/gu, (c) => `\\${c.codePointAt(0)!.toString(16)} `)}"`;
+
+/**
+ * Footer for every printed page: what the document is and which revision, and the page number.
+ * Browsers that do not draw page margin boxes ignore it.
+ */
+export function pageFooterCss(text: string): string {
+  const box = 'font: 9px system-ui, sans-serif; color: #5b6472;';
+  return `@media print { @page { @bottom-left { content: ${cssString(text)}; ${box} } @bottom-right { content: "Page " counter(page) " of " counter(pages); ${box} } } }`;
+}
+
 /**
  * The printed page. Rendered live in the app and to static markup for the HTML export,
  * so it must not depend on the store or on anything outside sheet.css.
@@ -42,13 +55,21 @@ export function SpecDocument({ project, sheet }: { project: Project; sheet: Spec
   const { templates, rows, scene, unplaced } = sheetScene(project, sheet);
   const only = templates.length === 1 ? templates[0] : null;
   const designs = designSections(project, templates);
-  const prints = (b: SpecBlock) => blockPrints(b) && (b.kind !== 'viewer' || scene.screens.length > 0 || !!scene.model);
+  const status = revisionStatus(project, sheet);
+  const prints = (b: SpecBlock) => blockPrints(b) && (b.kind !== 'viewer' || scene.screens.length > 0 || !!scene.model) && (b.kind !== 'revisions' || !!status);
   return (
         <article className="sheet">
+          <style dangerouslySetInnerHTML={{ __html: pageFooterCss([project.name, sheet.title, status?.name, !status?.draft && status?.detail].filter(Boolean).join(' · ')) }} />
           <header className="sheet-head">
             <div>
               <p className="sheet-project">{project.name}</p>
               <h1>{sheet.title}</h1>
+              {status && (
+                <p className="sheet-rev">
+                  <strong>{status.name}</strong>
+                  {status.detail && ` · ${status.detail}`}
+                </p>
+              )}
             </div>
             <p className="sheet-delivery">
               {only ? only.delivery.name : `${templates.length} deliveries`}
@@ -69,6 +90,7 @@ export function SpecDocument({ project, sheet }: { project: Project; sheet: Spec
               {b.kind === 'screens' && <ScreensSection title={b.title} rows={rows} showUse={templates.length > 1} unit={project.settings.displayUnit} />}
               {b.kind === 'viewer' && <ViewerSection title={b.title} scene={scene} unplaced={unplaced} />}
               {b.kind === 'designs' && <DesignsSection title={b.title} designs={designs} showUse={templates.length > 1} />}
+              {b.kind === 'revisions' && <RevisionsSection title={b.title} revisions={sheet.revisions} draft={status?.draft ? status : null} />}
               {b.kind === 'templates' && <TemplatesSection title={b.title} templates={templates} designs={designs} show={sheet.show} />}
             </section>
           ))}
@@ -183,6 +205,47 @@ function ScreensSection({ title, rows, showUse, unit }: { title: string; rows: R
               {showUse && <td>{usedIn.join(', ')}</td>}
             </tr>
           ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+/** Issued revisions, newest first, each with what changed. Changes not yet issued are listed above them as a draft. */
+function RevisionsSection({ title, revisions, draft }: { title: string; revisions: SpecRevision[]; draft: RevisionStatus | null }) {
+  const row = (key: string, label: string, date: string, changes: string[]) => (
+    <tr key={key}>
+      <td className="rev-label">{label}</td>
+      <td className="rev-date">{date}</td>
+      <td>
+        {changes.length ? (
+          <ul className="rev-changes">
+            {changes.map((c, i) => (
+              <li key={i}>
+                <Linked text={c} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          '—'
+        )}
+      </td>
+    </tr>
+  );
+  return (
+    <>
+      <h2>{title}</h2>
+      <table className="rev-table">
+        <thead>
+          <tr>
+            <th>Revision</th>
+            <th>Date</th>
+            <th>Changes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {draft && row('draft', draft.name, 'Not issued', draft.pending)}
+          {[...revisions].reverse().map((r) => row(r.id, r.label, r.date, r.changes))}
         </tbody>
       </table>
     </>

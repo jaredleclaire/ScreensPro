@@ -16,3 +16,8 @@ export function convert(value: number, from: Unit, to: Unit): number {
 
 export const fromMm = (mm: number, to: Unit) => mm / MM_PER_UNIT[to];
 export const toMm = (value: number, from: Unit) => value * MM_PER_UNIT[from];
+
+const SIZE_DECIMALS: Record<Unit, number> = { mm: 0, cm: 1, m: 2, in: 1, ft: 2 };
+
+export const fmtLen = (mm: number, unit: Unit) => fromMm(mm, unit).toFixed(SIZE_DECIMALS[unit]);
+export const fmtSize = (mm: { width: number; height: number }, unit: Unit) => `${fmtLen(mm.width, unit)} × ${fmtLen(mm.height, unit)} ${unit}`;

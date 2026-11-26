@@ -14,7 +14,7 @@ function project() {
 describe('spec sheets', () => {
   it('starts with the usual sections, their rows empty', () => {
     const s = newSpecSheet('Sheet', ['d']);
-    expect(s.blocks.map((b) => b.title)).toEqual(['Show', 'Screens', '3D View', 'Design Rasters', 'Delivery Rasters', 'Video Format', 'Delivery', 'Notes']);
+    expect(s.blocks.map((b) => b.title)).toEqual(['Show', 'Screens', '3D View', 'Design Rasters', 'Delivery Rasters', 'Video Format', 'Delivery', 'Notes', 'Revisions']);
     const rows = s.blocks.flatMap((b) => (b.kind === 'text' ? b.fields : []));
     expect(rows.map((f) => f.label)).toContain('Codec');
     expect(rows.every((f) => f.value === '')).toBe(true);
@@ -117,11 +117,11 @@ describe('spec sheets', () => {
     const [sheet] = parseProject(JSON.stringify(raw)).specSheets;
     expect(sheet.deliveryIds).toEqual([p.deliveries[0].id]);
     // The design diagram was switched off, so no Design Rasters section is added.
-    expect(sheet.blocks.map((b) => b.kind)).toEqual(['text', 'screens', 'templates']);
+    expect(sheet.blocks.map((b) => b.kind)).toEqual(['text', 'screens', 'templates', 'revisions']);
     expect(sheet.blocks[0]).toMatchObject({ title: 'Details', fields: [{ label: 'Codec', value: 'HAP' }], body: 'Loop.' });
     expect(sheet.show).toEqual({ deliveryDiagram: true, pixelMap: true });
     raw.specSheets[0].show.designDiagram = true;
-    expect(parseProject(JSON.stringify(raw)).specSheets[0].blocks.map((b) => b.kind)).toEqual(['text', 'screens', 'designs', 'templates']);
+    expect(parseProject(JSON.stringify(raw)).specSheets[0].blocks.map((b) => b.kind)).toEqual(['text', 'screens', 'designs', 'templates', 'revisions']);
   });
 
   it('finds web addresses in text', () => {

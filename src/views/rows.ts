@@ -1,7 +1,7 @@
 import { designSize, scaleFactor } from '../core/scale';
 import { KIND_LABEL, nativeRes, pitchMm, ppi, screenIssues, sizeMm } from '../core/screen';
 import type { ProjectSettings, Screen, Size } from '../core/types';
-import { fromMm, type Unit } from '../core/units';
+export { fmtLen, fmtSize } from '../core/units';
 
 /** A screen plus everything the list views derive from it. */
 export interface Row {
@@ -88,11 +88,7 @@ export function sectionRows(rows: Row[], by: GroupBy): Section[] {
     .map(([label, r]) => ({ key: label, label, rows: r }));
 }
 
-const SIZE_DECIMALS: Record<Unit, number> = { mm: 0, cm: 1, m: 2, in: 1, ft: 2 };
-
 export const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
 export const fmtRes = (s: Size) => `${s.width} × ${s.height}`;
-export const fmtLen = (mm: number, unit: Unit) => fromMm(mm, unit).toFixed(SIZE_DECIMALS[unit]);
-export const fmtSize = (mm: Size, unit: Unit) => `${fmtLen(mm.width, unit)} × ${fmtLen(mm.height, unit)} ${unit}`;
 export const fmtPercent = (f: number) => `${(f * 100).toFixed(f < 0.1 ? 1 : 0)}%`;
 export const fmtMegapixels = (px: number) => `${(px / 1e6).toFixed(2)} MP`;

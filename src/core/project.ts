@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SpecBlock, type SpecField, type SpecSheet } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -225,8 +225,26 @@ function parseBlock(raw: unknown): SpecBlock | null {
   if (raw.kind === 'viewer') return { id, kind: 'viewer', title: str(raw.title, '3D View') };
   if (raw.kind === 'designs') return { id, kind: 'designs', title: str(raw.title, 'Design Rasters') };
   if (raw.kind === 'templates') return { id, kind: 'templates', title: str(raw.title, 'Templates') };
+  if (raw.kind === 'revisions') return { id, kind: 'revisions', title: str(raw.title, 'Revisions') };
   if (raw.kind === 'text') return { id, kind: 'text', title: str(raw.title), fields: parseFields(raw.fields), body: str(raw.body) };
   return null;
+}
+
+function parseSnapshotItem(raw: unknown): SnapshotItem | null {
+  if (!isObj(raw) || typeof raw.key !== 'string') return null;
+  const fields = (Array.isArray(raw.fields) ? raw.fields : []).filter(isObj).map((f) => ({ label: str(f.label), value: str(f.value), ...(typeof f.same === 'string' ? { same: f.same } : {}) }));
+  return { key: raw.key, where: str(raw.where), ...(typeof raw.group === 'string' ? { group: raw.group } : {}), fields };
+}
+
+function parseRevision(raw: unknown, i: number): SpecRevision | null {
+  if (!isObj(raw)) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    label: str(raw.label, `Rev ${i + 1}`),
+    date: str(raw.date),
+    changes: strings(raw.changes),
+    snapshot: (Array.isArray(raw.snapshot) ? raw.snapshot : []).map(parseSnapshotItem).filter((x) => x !== null),
+  };
 }
 
 /**
@@ -255,6 +273,8 @@ function parseSheet(raw: unknown, i: number, deliveryIds: Set<string>): SpecShee
   if ('designDiagram' in show || !Array.isArray(raw.blocks)) {
     for (const b of blocks) if (b.kind === 'templates' && b.title === 'Templates') b.title = 'Delivery Rasters';
   }
+  // Sheets from before revisions get the section, which stays out of print until a revision is issued.
+  if (!Array.isArray(raw.revisions) && !blocks.some((b) => b.kind === 'revisions')) blocks.push({ id: newId(), kind: 'revisions', title: 'Revisions' });
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
     title: str(raw.title, `Spec sheet ${i + 1}`),
@@ -264,6 +284,7 @@ function parseSheet(raw: unknown, i: number, deliveryIds: Set<string>): SpecShee
       deliveryDiagram: show.deliveryDiagram !== false,
       pixelMap: show.pixelMap !== false,
     },
+    revisions: (Array.isArray(raw.revisions) ? raw.revisions : []).map(parseRevision).filter((x) => x !== null),
   };
 }
 

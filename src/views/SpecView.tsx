@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { newId } from '../core/project';
+import { issueRevision, nextRevisionLabel, pendingChanges, revisionStatus } from '../core/revisions';
 import { encodeBase64, modelBytes } from '../core/scene';
 import { blockPrints, FIELD_HINTS, moveItem, newSpecSheet, textBlock } from '../core/spec';
-import type { SpecBlock, SpecSheet } from '../core/types';
+import type { Project, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
 import { Field, TextArea, TextInput } from '../ui/fields';
@@ -14,7 +15,7 @@ const TEMPLATE_PARTS: { key: keyof SpecSheet['show']; label: string }[] = [
   { key: 'pixelMap', label: 'Pixel map' },
 ];
 
-const KIND_NAME: Record<SpecBlock['kind'], string> = { text: 'Text', screens: 'Screen list', viewer: '3D view', designs: 'Design rasters', templates: 'Delivery rasters' };
+const KIND_NAME: Record<SpecBlock['kind'], string> = { text: 'Text', screens: 'Screen list', viewer: '3D view', designs: 'Design rasters', templates: 'Delivery rasters', revisions: 'Revisions' };
 
 export function SpecView() {
   const { project, dispatch } = useStore();
@@ -67,7 +68,8 @@ export function SpecView() {
   const exportHtml = async () => {
     // Loaded on demand: the static renderer is only needed for exports.
     const { specHtml } = await import('./exportSpec');
-    download(`${fileStem(sheet.title, 'content-spec')}.html`, specHtml(project, sheet), 'text/html');
+    // The file is named for the revision it holds, so issued copies do not overwrite each other.
+    download(`${fileStem([sheet.title, revisionStatus(project, sheet)?.name].filter(Boolean).join(' '), 'content-spec')}.html`, specHtml(project, sheet), 'text/html');
   };
 
   return (
@@ -139,6 +141,7 @@ export function SpecView() {
                   </>
                 )}
                 {b.kind === 'designs' && <span className="field-hint">Shows each design raster the chosen deliveries are packed from, once, with every screen in it.</span>}
+                {b.kind === 'revisions' && <span className="field-hint">Lists each issued revision and what changed in it, newest first. It is left out until a revision is issued; issue one under Revisions below.</span>}
                 {b.kind === 'templates' &&
                   TEMPLATE_PARTS.map((part) => (
                     <label key={part.key} className="check">
@@ -173,7 +176,14 @@ export function SpecView() {
                 Add delivery rasters
               </button>
             )}
+            {!has('revisions') && (
+              <button type="button" onClick={() => addBlock({ id: newId(), kind: 'revisions', title: 'Revisions' })}>
+                Add revisions
+              </button>
+            )}
           </div>
+
+          <RevisionsEditor project={project} sheet={sheet} onChange={(revisions) => save({ revisions })} onIssue={() => dispatch({ type: 'saveSheet', sheet: issueRevision(project, sheet, today()) })} />
 
           <div className="block-add">
             <button type="button" className="primary" onClick={exportHtml}>
@@ -201,6 +211,63 @@ export function SpecView() {
         <SpecDocument project={project} sheet={sheet} />
       </div>
     </div>
+  );
+}
+
+const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Issue the sheet as a revision, see what has changed since the last one, and edit what was recorded. */
+function RevisionsEditor({ project, sheet, onChange, onIssue }: { project: Project; sheet: SpecSheet; onChange: (revisions: SpecRevision[]) => void; onIssue: () => void }) {
+  const { revisions } = sheet;
+  const latest = revisions.at(-1);
+  const pending = pendingChanges(project, sheet);
+  const set = (id: string, patch: Partial<SpecRevision>) => onChange(revisions.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  return (
+    <fieldset>
+      <legend>Revisions</legend>
+      {!latest && <span className="field-hint">Issue a revision when you send the sheet out. From then on, everything you change is listed here and goes into the next revision's change list.</span>}
+      {latest && pending && (
+        <>
+          <span className="field-hint">{pending.length ? `${pending.length} ${pending.length === 1 ? 'change' : 'changes'} since ${latest.label}. Until issued, the sheet prints as a draft.` : `No changes since ${latest.label}.`}</span>
+          {pending.length > 0 && (
+            <ul className="pending-changes">
+              {pending.map((c, i) => (
+                <li key={i}>{c}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      <div className="block-add">
+        <button type="button" className={!latest || pending?.length ? 'primary' : undefined} onClick={onIssue}>
+          Issue {nextRevisionLabel(revisions)}
+        </button>
+      </div>
+      {[...revisions].reverse().map((r) => (
+        <details key={r.id} className="block-editor">
+          <summary>
+            <span className="block-title">{r.label || 'Unnamed'}</span>
+            <span className="block-kind">{r.date}</span>
+          </summary>
+          <div className="block-body">
+            <div className="block-row revision-row">
+              <TextInput ariaLabel="Revision label" placeholder="Label" value={r.label} onCommit={(label) => set(r.id, { label })} />
+              <TextInput ariaLabel={`${r.label} date`} placeholder="Date" value={r.date} onCommit={(date) => set(r.id, { date })} />
+              <button type="button" className="icon-btn" aria-label={`Remove ${r.label}`} onClick={() => onChange(revisions.filter((x) => x.id !== r.id))}>
+                ✕
+              </button>
+            </div>
+            <TextArea
+              ariaLabel={`${r.label} changes`}
+              rows={Math.min(10, Math.max(3, r.changes.length + 1))}
+              value={r.changes.join('\n')}
+              onCommit={(text) => set(r.id, { changes: text.split('\n').map((l) => l.trim()).filter(Boolean) })}
+            />
+            <span className="field-hint">One change per line. Edit freely: this is what prints.</span>
+          </div>
+        </details>
+      ))}
+    </fieldset>
   );
 }
 

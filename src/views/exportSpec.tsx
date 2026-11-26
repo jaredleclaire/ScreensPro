@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { revisionStatus } from '../core/revisions';
 import type { Project, SpecSheet } from '../core/types';
 import sheetCss from '../sheet.css?raw';
 import viewerSource from '../viewer/viewer.js?raw';
@@ -30,7 +31,7 @@ export function specHtml(project: Project, sheet: SpecSheet): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(`${sheet.title} · ${project.name}`)}</title>
+<title>${escapeHtml([sheet.title, revisionStatus(project, sheet)?.name, project.name].filter(Boolean).join(' · '))}</title>
 <style>${PAGE_CSS}${sheetCss}</style>
 </head>
 <body>

@@ -156,13 +156,40 @@ export interface SpecField {
  * viewer    - generated: a 3D view of those screens, for the ones that have a position.
  * designs   - generated: each design raster the sheet's deliveries are packed from, once, in full.
  * templates - generated: each delivery's raster, diagram and pixel map.
+ * revisions - generated: the sheet's issued revisions and what changed in each.
  */
 export type SpecBlock =
   | { id: string; kind: 'text'; title: string; fields: SpecField[]; body: string }
   | { id: string; kind: 'screens'; title: string }
   | { id: string; kind: 'viewer'; title: string }
   | { id: string; kind: 'designs'; title: string }
-  | { id: string; kind: 'templates'; title: string };
+  | { id: string; kind: 'templates'; title: string }
+  | { id: string; kind: 'revisions'; title: string };
+
+/** One thing a sheet states, as recorded when a revision is issued. */
+export interface SnapshotItem {
+  /** Stable identity, so the item is matched across revisions even when renamed. */
+  key: string;
+  /** How a change to it is introduced, e.g. "Screen Upstage wall". */
+  where: string;
+  /** The raster a placed screen belongs to. Several screens that only moved in one raster are reported together. */
+  group?: string;
+  /** `same` replaces `value` when deciding whether a field changed. */
+  fields: { label: string; value: string; same?: string }[];
+}
+
+/** An issued state of a spec sheet. */
+export interface SpecRevision {
+  id: string;
+  /** "Rev A", "Rev B" ... unless the author renames it. */
+  label: string;
+  /** Free text, as printed. */
+  date: string;
+  /** What changed since the revision before, one line each. Drafted automatically, then the author's to edit. */
+  changes: string[];
+  /** The sheet as issued, which the next revision is compared against. */
+  snapshot: SnapshotItem[];
+}
 
 /** A printable content specification covering one or more deliveries (templates). */
 export interface SpecSheet {
@@ -173,6 +200,8 @@ export interface SpecSheet {
   blocks: SpecBlock[];
   /** What each delivery in a templates block includes. */
   show: { deliveryDiagram: boolean; pixelMap: boolean };
+  /** Issued revisions, oldest first. */
+  revisions: SpecRevision[];
 }
 
 // ---------------------------------------------------------------- project

@@ -38,7 +38,7 @@ export function textBlock(title: string, labels: string[] = [], body = ''): Extr
 /** The sections a new sheet starts with. Row values are left for the author to fill in. */
 export function defaultBlocks(): SpecBlock[] {
   return [
-    textBlock('Show', ['Show', 'Client', 'Venue', 'Show Dates', 'Content Due', 'Screens Producer', 'Contact', 'Version']),
+    textBlock('Show', ['Show', 'Client', 'Venue', 'Show Dates', 'Content Due', 'Screens Producer', 'Contact']),
     { id: newId(), kind: 'screens', title: 'Screens' },
     { id: newId(), kind: 'viewer', title: '3D View' },
     { id: newId(), kind: 'designs', title: 'Design Rasters' },
@@ -46,11 +46,12 @@ export function defaultBlocks(): SpecBlock[] {
     textBlock('Video Format', ['Codec', 'Container', 'Frame Rate', 'Bit Depth', 'Color Space', 'Alpha', 'Audio'], FORMAT_BODY),
     textBlock('Delivery', ['Method', 'Deliver To', 'File Naming', 'Versioning', 'Deliver By', 'Contact'], DELIVERY_BODY),
     textBlock('Notes'),
+    { id: newId(), kind: 'revisions', title: 'Revisions' },
   ];
 }
 
 export function newSpecSheet(title: string, deliveryIds: string[]): SpecSheet {
-  return { id: newId(), title, deliveryIds, blocks: defaultBlocks(), show: { deliveryDiagram: true, pixelMap: true } };
+  return { id: newId(), title, deliveryIds, blocks: defaultBlocks(), show: { deliveryDiagram: true, pixelMap: true }, revisions: [] };
 }
 
 /** Rows that print: both a label and a value. */

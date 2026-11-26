@@ -17,6 +17,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | After Effects script: design, screen and delivery comps | Working (script checked against a stand-in for After Effects, not yet run in After Effects itself) |
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
 | Spec sheets: show, screens, design rasters, delivery rasters, format and delivery sections, print to PDF | Working |
+| Spec sheet revisions: issue Rev A, Rev B ..., with the change list drafted from what was edited | Working |
 | 3D view on spec sheets: imported set model (.glb), or screens placed by position | Working (model shown as exported; the app does not retexture it) |
 | Spec sheet export as one self-contained HTML file | Working |
 
@@ -47,6 +48,14 @@ npm test
 - **Design raster**: screens at their design resolution, laid out for content production.
 - **Delivery**: a design raster packed as tightly as possible, each screen at its scaled or native size. A delivery covers every screen in its design raster, or only the ones ticked in its screen list; type and tag buttons select several at once.
 - **Spec sheet**: a printable content specification covering one or more deliveries. It is an ordered list of sections: text sections you write (show details, video format, delivery method, notes) and generated ones. The generated sections are the screens in use, a 3D view, the design rasters (each one behind the chosen deliveries, once, in full) and the delivery rasters (each delivery's diagram and pixel map). Screens are numbered per design raster, and delivery diagrams and pixel maps reuse those numbers.
+
+## Revisions
+
+A spec sheet keeps its own revision history. Issue a revision (Rev A, Rev B, ...) from the Revisions panel of the sheet editor when you send the sheet out. From then on the editor lists everything that has changed since: edited text rows, screens resized or renamed, screens added to or removed from a raster or delivery, and positions and sizes in the design and delivery rasters. Issuing the next revision records that list as its changes, which you can then edit, one change per line.
+
+The sheet's Revisions section prints every revision with its date and changes, newest first, and the current revision and its issue date appear in the sheet header, in the title of an HTML export and in the export's file name. Printed pages also carry them in a footer with the page number, in browsers that support page margin boxes (Chrome and Edge 131 or later). While there are changes that have not been issued, all three read as a draft of the next revision ("Rev C draft") and the changes are listed at the top of the Revisions section. The section is left out until the first revision is issued.
+
+Changes are found by comparing what the sheet states now with what it stated when the last revision was issued, so they cover the screens, rasters and deliveries the sheet documents as well as its own text. When one change moves three or more other screens in a raster, those moves are reported as a single line. The 3D set model is not compared.
 
 ## Sharing a spec sheet
 
