@@ -25,14 +25,55 @@ const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily' | 'logo
   { key: 'coordinates', label: 'Origin mark and (x,y) in rasters' },
 ];
 
+const DEFAULT_OPTIONS: JobOptions = {
+  pattern: { ...DEFAULT_PATTERN, fontFamily: PATTERN_FONT },
+  transparent: true,
+  version: 1,
+  include: { native: true, 'screen-design': true, design: true, delivery: true, matte: false },
+};
+
+const OPTIONS_KEY = 'screenspro.patternOptions';
+
+/**
+ * The options as last left, kept in the browser so they survive switching tabs and
+ * reloading. Only known switches of the right type are taken from what was saved, so
+ * an option added later starts at its default.
+ */
+function loadOptions(): JobOptions {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null');
+    if (typeof saved !== 'object' || saved === null) return DEFAULT_OPTIONS;
+    const o = saved as Record<string, unknown>;
+    const flags = <T extends object>(defaults: T, from: unknown): T => {
+      const out = { ...defaults };
+      if (typeof from === 'object' && from !== null)
+        for (const key of Object.keys(defaults) as (keyof T)[]) {
+          const v = (from as Record<string, unknown>)[key as string];
+          if (typeof defaults[key] === 'boolean' && typeof v === 'boolean') out[key] = v as T[keyof T];
+        }
+      return out;
+    };
+    return {
+      pattern: flags(DEFAULT_OPTIONS.pattern, o.pattern),
+      include: flags(DEFAULT_OPTIONS.include, o.include),
+      transparent: typeof o.transparent === 'boolean' ? o.transparent : DEFAULT_OPTIONS.transparent,
+      version: typeof o.version === 'number' && Number.isInteger(o.version) && o.version >= 0 ? o.version : DEFAULT_OPTIONS.version,
+    };
+  } catch {
+    return DEFAULT_OPTIONS;
+  }
+}
+
 export function PatternsView() {
   const { project } = useStore();
-  const [options, setOptions] = useState<JobOptions>({
-    pattern: { ...DEFAULT_PATTERN, fontFamily: PATTERN_FONT },
-    transparent: true,
-    version: 1,
-    include: { native: true, 'screen-design': true, design: true, delivery: true, matte: false },
-  });
+  const [options, setOptions] = useState<JobOptions>(loadOptions);
+  useEffect(() => {
+    try {
+      localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+    } catch {
+      // Storage full or blocked: the options still work for this visit.
+    }
+  }, [options]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
