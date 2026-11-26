@@ -7,7 +7,7 @@ ScreensPro is a tool for screen producing teams. It keeps track of the screens i
 
 It runs entirely in the browser. There is no server and no account. A project is a JSON file you save and share.
 
-## What it does
+## What It Does
 
 - Records every **screen**: LED walls built from tiles, projection surfaces and monitors.
 - Works out a **design resolution** for each screen, so content is authored at a consistent pixel density whatever the hardware.
@@ -16,8 +16,8 @@ It runs entirely in the browser. There is no server and no account. A project is
 - Exports what downstream tools need: **test patterns**, a **pixel map**, **ST maps** and an **After Effects script**.
 - Produces a **spec sheet** with tracked **revisions**, printable or as a single HTML file.
 
-## Where to go next
+## Where to Go Next
 
-- New here? Read [Getting started](/docs/getting-started/), or scroll through the [workflow explainer](/#workflow) on the home page.
+- New here? Read [Getting Started](/docs/getting-started/), or scroll through the [workflow explainer](/#workflow) on the home page.
 - Want the terms defined? See the [Glossary](/docs/reference/glossary/).
 - Looking for one feature? The Concepts and Outputs sections in the sidebar cover each in turn.

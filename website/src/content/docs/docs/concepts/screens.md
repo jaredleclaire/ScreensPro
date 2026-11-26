@@ -5,7 +5,7 @@ description: LED walls, projection surfaces and monitors, with their native reso
 
 A **screen** is an LED wall, a projection surface or a monitor. Every screen has a **native resolution** (the pixels the hardware really has) and a **physical size**.
 
-## Kinds of screen
+## Kinds of Screen
 
 | Kind | How its size is entered |
 |---|---|
@@ -15,17 +15,17 @@ A **screen** is an LED wall, a projection surface or a monitor. Every screen has
 
 Physical dimensions are stored in millimeters and shown in the unit chosen in the project settings.
 
-## LED walls
+## LED Walls
 
 Pick a tile and say how many columns and rows. The app ships with common presets (for example 2.6 mm, 500 × 500 mm, 192 × 192 px), and the tile's figures can be edited.
 
 Tiles can be **removed** from a wall, for doorways, steps and shaped walls. The wall's resolution and physical size still describe the full rectangle of columns × rows.
 
-## Pixel pitch
+## Pixel Pitch
 
 **Pixel pitch** is the distance between neighboring pixels. It is the reason two screens with a similar pixel count can be very different sizes, and the reason content is not designed at native resolution across a whole show. [Scale modes](/docs/concepts/scale-modes/) deal with that.
 
-## Name, color, tags and notes
+## Name, Color, Tags and Notes
 
 - Each screen has an identifying **color**, used wherever the screen appears: rasters, patterns and spec sheets. It makes a mapping checkable by eye.
 - **Tags** group screens (for example `stage`, `imag`). Deliveries can select screens by tag.

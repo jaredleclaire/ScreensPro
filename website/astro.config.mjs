@@ -24,40 +24,40 @@ export default defineConfig({
 			customCss: ['@fontsource/jetbrains-mono/400.css', '@fontsource/jetbrains-mono/600.css', './src/styles/docs.css'],
 			sidebar: [
 				{
-					label: 'Start here',
+					label: 'Start Here',
 					items: [
 						{ label: 'Overview', slug: 'docs' },
-						{ label: 'Getting started', slug: 'docs/getting-started' },
-						{ label: 'The workflow', slug: 'docs/workflow' },
+						{ label: 'Getting Started', slug: 'docs/getting-started' },
+						{ label: 'The Workflow', slug: 'docs/workflow' },
 					],
 				},
 				{
 					label: 'Concepts',
 					items: [
 						{ label: 'Screens', slug: 'docs/concepts/screens' },
-						{ label: 'Scale modes', slug: 'docs/concepts/scale-modes' },
-						{ label: 'Design rasters', slug: 'docs/concepts/design-rasters' },
+						{ label: 'Scale Modes', slug: 'docs/concepts/scale-modes' },
+						{ label: 'Design Rasters', slug: 'docs/concepts/design-rasters' },
 						{ label: 'Deliveries', slug: 'docs/concepts/deliveries' },
-						{ label: 'Spec sheets', slug: 'docs/concepts/spec-sheets' },
+						{ label: 'Spec Sheets', slug: 'docs/concepts/spec-sheets' },
 						{ label: 'Revisions', slug: 'docs/concepts/revisions' },
 					],
 				},
 				{
 					label: 'Outputs',
 					items: [
-						{ label: 'Test patterns', slug: 'docs/outputs/patterns' },
-						{ label: 'Pixel map', slug: 'docs/outputs/pixel-map' },
-						{ label: 'ST maps', slug: 'docs/outputs/st-maps' },
-						{ label: 'After Effects script', slug: 'docs/outputs/after-effects' },
-						{ label: 'Sharing a spec sheet', slug: 'docs/outputs/sharing' },
-						{ label: '3D view and set model', slug: 'docs/outputs/set-model' },
+						{ label: 'Test Patterns', slug: 'docs/outputs/patterns' },
+						{ label: 'Pixel Map', slug: 'docs/outputs/pixel-map' },
+						{ label: 'ST Maps', slug: 'docs/outputs/st-maps' },
+						{ label: 'After Effects Script', slug: 'docs/outputs/after-effects' },
+						{ label: 'Sharing a Spec Sheet', slug: 'docs/outputs/sharing' },
+						{ label: '3D View and Set Model', slug: 'docs/outputs/set-model' },
 					],
 				},
 				{
 					label: 'Reference',
 					items: [
 						{ label: 'Glossary', slug: 'docs/reference/glossary' },
-						{ label: 'Project file', slug: 'docs/reference/project-file' },
+						{ label: 'Project File', slug: 'docs/reference/project-file' },
 					],
 				},
 			],

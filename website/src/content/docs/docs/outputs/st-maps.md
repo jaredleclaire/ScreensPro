@@ -1,5 +1,5 @@
 ---
-title: ST maps
+title: ST Maps
 description: 32-bit float EXR maps that convert between the design and delivery layouts.
 ---
 
@@ -23,7 +23,7 @@ The defaults follow Nuke's STMap node:
 
 Both can be changed for tools that expect otherwise.
 
-## Checking a tool's convention
+## Checking a Tool's Convention
 
 Apply the design → delivery map to the design pattern PNG and compare the result with the delivery pattern PNG. If they match, the tool reads the map the way it was written.
 

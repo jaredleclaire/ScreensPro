@@ -4,18 +4,18 @@ description: The terms ScreensPro uses, in one place.
 ---
 - **Delivery**: A design raster packed as tightly as possible, with each screen at its scaled or native size. See [Deliveries](/docs/concepts/deliveries/).
 - **Design density**: A target number of pixels per unit of physical size, for example 4 px/in. Screens in density mode that do not set their own follow the design raster's, which starts from the project default.
-- **Design raster**: Screens at their design resolution, laid out as one canvas for content production. See [Design rasters](/docs/concepts/design-rasters/).
+- **Design raster**: Screens at their design resolution, laid out as one canvas for content production. See [Design Rasters](/docs/concepts/design-rasters/).
 - **Design resolution**: The size a screen takes in a design raster, after its scale mode is applied.
 - **Matte**: An image that is white where a screen is and black elsewhere.
 - **Native resolution**: The pixels the hardware really has. For an LED wall, tile resolution × tile count.
 - **Physical size**: A screen's real width and height. Stored in millimeters.
-- **Pixel map**: A table of each screen's rectangle in the design raster and in the delivery. See [Pixel map](/docs/outputs/pixel-map/).
+- **Pixel map**: A table of each screen's rectangle in the design raster and in the delivery. See [Pixel Map](/docs/outputs/pixel-map/).
 - **Pixel pitch**: The center-to-center distance between neighboring pixels.
 - **Revision**: An issued state of a spec sheet (Rev A, Rev B, ...) with the changes since the one before. See [Revisions](/docs/concepts/revisions/).
-- **Scale mode**: How a screen's design resolution is derived: native, density, manual or factor. See [Scale modes](/docs/concepts/scale-modes/).
+- **Scale mode**: How a screen's design resolution is derived: native, density, manual or factor. See [Scale Modes](/docs/concepts/scale-modes/).
 - **Screen**: An LED wall, projection surface or monitor. See [Screens](/docs/concepts/screens/).
-- **Set model**: A 3D model of the set (`.glb`), shown as exported in spec sheet 3D views. See [3D view and set model](/docs/outputs/set-model/).
-- **Spec sheet**: A printable content specification covering one or more deliveries. See [Spec sheets](/docs/concepts/spec-sheets/).
-- **ST map**: An image whose red and green channels give source coordinates, used to convert between the design and delivery layouts. See [ST maps](/docs/outputs/st-maps/).
-- **Test pattern**: A labeled image of a screen, design raster or delivery, for checking mapping and geometry. See [Test patterns](/docs/outputs/patterns/).
+- **Set model**: A 3D model of the set (`.glb`), shown as exported in spec sheet 3D views. See [3D View and Set Model](/docs/outputs/set-model/).
+- **Spec sheet**: A printable content specification covering one or more deliveries. See [Spec Sheets](/docs/concepts/spec-sheets/).
+- **ST map**: An image whose red and green channels give source coordinates, used to convert between the design and delivery layouts. See [ST Maps](/docs/outputs/st-maps/).
+- **Test pattern**: A labeled image of a screen, design raster or delivery, for checking mapping and geometry. See [Test Patterns](/docs/outputs/patterns/).
 - **Tile**: One panel of an LED wall, with its own pixel resolution and physical size.

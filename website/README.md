@@ -37,7 +37,7 @@ src/site.ts                 Where the app is served (/app/).
 
 ## The 3D view
 
-The 3D view section on the home page mounts the app's own viewer (`../src/viewer/viewer.js`). It shows the demo show's screens by position. To show a set model instead, save a `.glb` as `public/demo-set.glb` and rebuild; the export rules are in the docs page "3D view and set model".
+The 3D view section on the home page mounts the app's own viewer (`../src/viewer/viewer.js`). It shows the demo show's screens by position. To show a set model instead, save a `.glb` as `public/demo-set.glb` and rebuild; the export rules are in the docs page "3D View and Set Model".
 
 ## Editing the docs
 

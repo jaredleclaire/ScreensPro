@@ -5,7 +5,7 @@ description: Issue Rev A, Rev B and so on, with the change list drafted from wha
 
 A spec sheet keeps its own revision history, so recipients can see what changed between the copy they have and the one you just sent.
 
-## Issuing a revision
+## Issuing a Revision
 
 Issue a revision (Rev A, Rev B, ...) from the **Revisions** panel of the sheet editor when you send the sheet out.
 
@@ -18,7 +18,7 @@ From then on the editor lists everything that has changed since:
 
 Issuing the next revision records that list as its changes. You can then edit the list, one change per line.
 
-## What gets printed
+## What Gets Printed
 
 - The sheet's **Revisions** section prints every revision with its date and changes, newest first. It is left out until the first revision is issued.
 - The current revision and its issue date appear in the sheet header, in the title of an HTML export and in the export's file name.
@@ -28,7 +28,7 @@ Issuing the next revision records that list as its changes. You can then edit th
 
 While there are changes that have not been issued, the header, export title and file name read as a draft of the next revision ("Rev C draft"), and the pending changes are listed at the top of the Revisions section.
 
-## How changes are found
+## How Changes Are Found
 
 Changes are found by comparing what the sheet states now with what it stated when the last revision was issued. That covers the screens, rasters and deliveries the sheet documents as well as its own text.
 

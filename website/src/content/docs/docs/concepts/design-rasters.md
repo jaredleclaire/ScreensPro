@@ -1,5 +1,5 @@
 ---
-title: Design rasters
+title: Design Rasters
 description: Screens at their design resolution, laid out for content production.
 ---
 
@@ -17,7 +17,7 @@ On the **Design** tab:
 
 The editor warns when a screen overlaps another or sits outside the raster.
 
-## Raster size
+## Raster Size
 
 A raster either **fits its content** or has a **fixed size** in pixels. Trimming resizes a fixed raster to the outline of its screens while keeping their layout.
 
@@ -25,10 +25,10 @@ A raster either **fits its content** or has a **fixed size** in pixels. Trimming
 
 Each design raster has its own density, unit and rounding, which start from the project defaults. Screens in density mode that do not set their own density follow the raster's.
 
-## Per-raster scaling
+## Per-Raster Scaling
 
 A raster can replace one screen's [scale mode](/docs/concepts/scale-modes/) for that raster only. Use it when a screen needs different treatment in one layout without changing the screen everywhere.
 
-## What comes next
+## What Comes Next
 
 A design raster is the source for one or more [deliveries](/docs/concepts/deliveries/), and can be exported as a [test pattern](/docs/outputs/patterns/).

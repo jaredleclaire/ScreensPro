@@ -1,11 +1,11 @@
 ---
-title: Test patterns
+title: Test Patterns
 description: Native, design and delivery PNGs with mattes, downloaded as a ZIP.
 ---
 
 The **Patterns** tab generates test patterns: labeled images for checking mapping, geometry and orientation on the real system.
 
-## Images to make
+## Images to Make
 
 - **Native**: one image per screen at its native resolution.
 - **Design**: each design raster, with every screen in place.
@@ -14,7 +14,7 @@ The **Patterns** tab generates test patterns: labeled images for checking mappin
 
 Download images one at a time, or all of them as a single ZIP. A **Version** number can be added to file names, for example `_v01`.
 
-## What a pattern shows
+## What a Pattern Shows
 
 Each element can be switched on or off:
 

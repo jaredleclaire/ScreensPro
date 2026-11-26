@@ -1,11 +1,11 @@
 ---
-title: 3D view and set model
+title: 3D View and Set Model
 description: Show an imported .glb set model, or screens placed by position, on a spec sheet.
 ---
 
 A spec sheet can include a **3D view** of the show.
 
-## With a set model
+## With a Set Model
 
 The 3D view shows a set model when the project has one. Import a `.glb` from the 3D view section of a spec sheet.
 
@@ -25,12 +25,12 @@ Blender's Z-up scene is converted on export, so nothing needs rotating. Both Pri
 
 Textures count toward file size, so apply patterns at a reduced resolution.
 
-## Without a model
+## Without a Model
 
 The view falls back to screens that have a position, set in the screen inspector and drawn as labeled rectangles over a 1 m floor grid.
 
 Positions are measured to the center of a screen's bottom edge: X to the audience's right, Y up, Z toward the audience. With no rotation a screen faces the audience.
 
-## In print
+## In Print
 
 In print and PDF the 3D view is a still image of the default camera.

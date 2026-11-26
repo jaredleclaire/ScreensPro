@@ -1,11 +1,11 @@
 ---
-title: Project file
+title: Project File
 description: What a ScreensPro project file contains.
 ---
 
 A project is a single JSON file. **Save** downloads it and **Open…** loads it. Nothing is stored on a server.
 
-## What is inside
+## What Is Inside
 
 | Key | Contents |
 |---|---|
@@ -19,7 +19,7 @@ A project is a single JSON file. **Save** downloads it and **Open…** loads it.
 | `model` | The 3D set model (`.glb`, base64), or `null`. |
 | `logo` | The project logo (PNG data URL), or `null`. |
 
-## Derived, not stored
+## Derived, Not Stored
 
 Packed delivery layouts, design resolutions and pixel maps are not stored. They are worked out from the screens, rasters and settings every time, so they cannot go out of date.
 
@@ -33,6 +33,6 @@ Physical dimensions are stored in millimeters. Positions in rasters are in pixel
 
 The app also autosaves the current project in the browser. A set model is autosaved to IndexedDB because it is too large for localStorage. Autosave is per browser and per machine: use **Save** to move a project or keep a copy.
 
-## Source of truth
+## Source of Truth
 
 The schema is defined in `src/core/types.ts` in the ScreensPro repository.

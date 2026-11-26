@@ -1,5 +1,5 @@
 ---
-title: Pixel map
+title: Pixel Map
 description: A CSV of where each screen sits in the design raster and in the delivery.
 ---
 

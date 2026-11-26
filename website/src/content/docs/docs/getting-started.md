@@ -1,15 +1,15 @@
 ---
-title: Getting started
+title: Getting Started
 description: Open the app, look around the demo show and save a project.
 ---
 
 ScreensPro needs nothing installed. [Open the app](/app/) in a current browser.
 
-## The demo show
+## The Demo Show
 
 The first time you open the app it loads a small demo show: an upstage LED wall, a header, two portals and two IMAG projection screens. Use it to look around. **New** in the header starts an empty project, and **Undo** brings the previous one back.
 
-## The five tabs
+## The Five Tabs
 
 The tabs follow the order of the work.
 
@@ -21,21 +21,21 @@ The tabs follow the order of the work.
 | **Patterns** | Generate test patterns for screens, design rasters and deliveries, and download them as a ZIP. |
 | **Specs** | Build spec sheets, issue revisions, print them or export HTML. |
 
-## Project settings
+## Project Settings
 
 The bar under the header holds the project's defaults:
 
-- **Default density**: the target pixel density for screens that do not set their own scaling. See [Scale modes](/docs/concepts/scale-modes/).
+- **Default density**: the target pixel density for screens that do not set their own scaling. See [Scale Modes](/docs/concepts/scale-modes/).
 - **Round to even pixels**: keeps design resolutions even, which many codecs and tools prefer.
 - **Show sizes in**: the unit physical sizes are displayed in. Sizes are always stored in millimeters.
 
-## Saving and sharing
+## Saving and Sharing
 
 Your work autosaves in the browser, so closing the tab does not lose it. To keep a copy or send the project to someone, use **Save**: it downloads the project as a JSON file. **Open…** loads one.
 
-The project file is self-contained. A logo and a 3D set model, if the project has them, are stored inside it. See [Project file](/docs/reference/project-file/).
+The project file is self-contained. A logo and a 3D set model, if the project has them, are stored inside it. See [Project File](/docs/reference/project-file/).
 
-## A first pass, start to finish
+## A First Pass, Start to Finish
 
 1. On **Screens**, add your screens with **+ LED**, **+ Projection** and **+ Monitor**, and enter their sizes.
 2. On **Design**, create a design raster and arrange the screens the way content should be authored.

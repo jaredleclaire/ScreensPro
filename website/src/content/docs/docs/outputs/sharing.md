@@ -1,5 +1,5 @@
 ---
-title: Sharing a spec sheet
+title: Sharing a Spec Sheet
 description: Print to PDF, or export one self-contained HTML file.
 ---
 
@@ -11,7 +11,7 @@ Print from the browser and choose "Save as PDF" for a file. The 3D view prints a
 
 The current revision, its date and the page number appear in a page footer in browsers that support page margin boxes (Chrome and Edge 131 or later).
 
-## HTML export
+## HTML Export
 
 The HTML export is a single file with its styles, the 3D viewer and the scene all inline. It loads nothing from the network, so it:
 

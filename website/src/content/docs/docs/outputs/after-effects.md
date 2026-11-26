@@ -1,5 +1,5 @@
 ---
-title: After Effects script
+title: After Effects Script
 description: An ExtendScript file that builds design, screen and delivery comps.
 ---
 
@@ -9,7 +9,7 @@ A delivery can export an ExtendScript file (`.jsx`) that builds its comps in Aft
 The script has been checked against a stand-in for After Effects. It has not yet been run in After Effects itself.
 :::
 
-## The comps
+## The Comps
 
 | Folder | Comps | Use |
 |---|---|---|

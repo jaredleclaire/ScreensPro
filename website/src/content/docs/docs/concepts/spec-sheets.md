@@ -1,5 +1,5 @@
 ---
-title: Spec sheets
+title: Spec Sheets
 description: A printable content specification covering one or more deliveries.
 ---
 
@@ -16,7 +16,7 @@ A sheet is an ordered list of sections. Reorder, rename, add and remove them in 
 | Section | Contents |
 |---|---|
 | **Screens** | The screens in use: as a table of figures, as a gallery of cards showing each screen's test pattern at a common physical scale, or both. |
-| **3D view** | The set model, or screens placed by position. See [3D view and set model](/docs/outputs/set-model/). |
+| **3D view** | The set model, or screens placed by position. See [3D View and Set Model](/docs/outputs/set-model/). |
 | **Design rasters** | Each design raster behind the chosen deliveries, once, in full. |
 | **Delivery rasters** | Each delivery's diagram and pixel map. |
 | **Revisions** | The sheet's issued revisions and what changed in each. See [Revisions](/docs/concepts/revisions/). |
@@ -29,6 +29,6 @@ A project can carry one logo, uploaded from the Specs or Patterns tab. It is sho
 
 A PNG with a transparent background works best. Larger images are scaled down to 800 pixels on the long side and stored inside the project file. A light logo gets a dark panel behind it on spec sheets so it does not vanish on white paper; this is chosen automatically on upload and can be switched off.
 
-## Sending it out
+## Sending It Out
 
-Print the sheet (or save it as PDF), or export it as one self-contained HTML file. See [Sharing a spec sheet](/docs/outputs/sharing/).
+Print the sheet (or save it as PDF), or export it as one self-contained HTML file. See [Sharing a Spec Sheet](/docs/outputs/sharing/).
