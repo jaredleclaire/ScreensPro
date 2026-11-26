@@ -6,7 +6,7 @@ import { revisionStatus, type RevisionStatus } from '../core/revisions';
 import { sceneFor } from '../core/scene';
 import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
 import { blockPrints, designSections, filledFields, linkify, screensInUse, specFacts, type DesignSection } from '../core/spec';
-import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
+import type { Delivery, DesignRaster, Project, Screen, ScreenListLayout, Size, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
 import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtRes, fmtSize } from './rows';
@@ -51,10 +51,13 @@ export function pageFooterCss(text: string): string {
 /**
  * The printed page. Rendered live in the app and to static markup for the HTML export,
  * so it must not depend on the store or on anything outside sheet.css.
+ *
+ * `thumbs` are the screens' test patterns as data URLs, by screen id, for the gallery
+ * of screens. They are drawn on a canvas, so the caller makes them; a screen without
+ * one is shown as a plain block of its color.
  */
-export function SpecDocument({ project, sheet }: { project: Project; sheet: SpecSheet }) {
+export function SpecDocument({ project, sheet, thumbs = {} }: { project: Project; sheet: SpecSheet; thumbs?: Record<string, string> }) {
   const { templates, rows, scene, unplaced } = sheetScene(project, sheet);
-  const only = templates.length === 1 ? templates[0] : null;
   const designs = designSections(project, templates);
   const status = revisionStatus(project, sheet);
   const prints = (b: SpecBlock) => blockPrints(b) && (b.kind !== 'viewer' || scene.screens.length > 0 || !!scene.model) && (b.kind !== 'revisions' || !!status);
@@ -62,7 +65,7 @@ export function SpecDocument({ project, sheet }: { project: Project; sheet: Spec
         <article className="sheet">
           <style dangerouslySetInnerHTML={{ __html: pageFooterCss([project.name, sheet.title, status?.name, !status?.draft && status?.detail].filter(Boolean).join(' · ')) }} />
           <header className="sheet-head">
-            <div>
+            <div className="sheet-title">
               <p className="sheet-project">{project.name}</p>
               <h1>{sheet.title}</h1>
               {status && (
@@ -72,23 +75,13 @@ export function SpecDocument({ project, sheet }: { project: Project; sheet: Spec
                 </p>
               )}
             </div>
-            <p className="sheet-delivery">
-              {only ? only.delivery.name : `${templates.length} deliveries`}
-              {only?.layout && (
-                <>
-                  <br />
-                  <strong>
-                    {only.layout.size.width} × {only.layout.size.height}
-                  </strong>
-                </>
-              )}
-            </p>
+            {project.logo && <img className={project.logo.onDark ? 'sheet-logo on-dark' : 'sheet-logo'} src={project.logo.data} alt="" />}
           </header>
 
           {sheet.blocks.filter(prints).map((b) => (
             <section key={b.id}>
               {b.kind === 'text' && <TextSection block={b} />}
-              {b.kind === 'screens' && <ScreensSection title={b.title} rows={rows} showUse={templates.length > 1} unit={project.settings.displayUnit} />}
+              {b.kind === 'screens' && <ScreensSection title={b.title} layout={b.layout ?? 'table'} thumbs={thumbs} rows={rows} showUse={templates.length > 1} unit={project.settings.displayUnit} />}
               {b.kind === 'viewer' && <ViewerSection title={b.title} scene={scene} unplaced={unplaced} />}
               {b.kind === 'designs' && <DesignsSection title={b.title} designs={designs} showUse={templates.length > 1} />}
               {b.kind === 'revisions' && <RevisionsSection title={b.title} revisions={sheet.revisions} draft={status?.draft ? status : null} />}
@@ -173,12 +166,58 @@ function TextSection({ block }: { block: TextBlock }) {
   );
 }
 
-function ScreensSection({ title, rows, showUse, unit }: { title: string; rows: ReturnType<typeof screensInUse>; showUse: boolean; unit: Project['settings']['displayUnit'] }) {
+const CARD_W = 200;
+const CARD_H = 104;
+
+/** A card per screen with its test pattern. Every screen is drawn at the same physical scale, so relative sizes read at a glance. */
+function ScreenCards({ rows, thumbs, showUse, unit }: { rows: ReturnType<typeof screensInUse>; thumbs: Record<string, string>; showUse: boolean; unit: Project['settings']['displayUnit'] }) {
+  const sizes = rows.map((r) => sizeMm(r.screen));
+  const pxPerMm = Math.min(CARD_W / Math.max(1, ...sizes.map((s) => s.width)), CARD_H / Math.max(1, ...sizes.map((s) => s.height)));
+  return (
+    <div className="screen-cards">
+      {rows.map(({ screen, usedIn }, i) => {
+        const width = Math.max(3, Math.round(sizes[i].width * pxPerMm));
+        const height = Math.max(3, Math.round(sizes[i].height * pxPerMm));
+        const native = nativeRes(screen);
+        return (
+          <figure key={screen.id} className="screen-card">
+            <div className="screen-art">
+              {thumbs[screen.id] ? <img src={thumbs[screen.id]} alt={`Test pattern for ${screen.name}`} width={width} height={height} /> : <span style={{ width, height, background: screen.color }} />}
+            </div>
+            <figcaption>
+              <strong>
+                <span className="swatch" style={{ background: screen.color }} />
+                {screen.name}
+              </strong>
+              <span>
+                {KIND_LABEL[screen.kind]} · {fmtRes(native)} · {formatAspect(native)}
+              </span>
+              <span>
+                {fmtSize(sizes[i], unit)} · {pitchMm(screen).toFixed(2)} mm pitch
+              </span>
+              {showUse && <span>{usedIn.join(', ')}</span>}
+            </figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
+function ScreensSection({ title, layout, thumbs, rows, showUse, unit }: { title: string; layout: ScreenListLayout; thumbs: Record<string, string>; rows: ReturnType<typeof screensInUse>; showUse: boolean; unit: Project['settings']['displayUnit'] }) {
   return (
     <>
       <h2>
         {title} <span>{rows.length} in use</span>
       </h2>
+      {layout !== 'table' && <ScreenCards rows={rows} thumbs={thumbs} showUse={showUse} unit={unit} />}
+      {layout !== 'gallery' && <ScreenTable rows={rows} showUse={showUse} unit={unit} />}
+    </>
+  );
+}
+
+function ScreenTable({ rows, showUse, unit }: { rows: ReturnType<typeof screensInUse>; showUse: boolean; unit: Project['settings']['displayUnit'] }) {
+  return (
       <table>
         <thead>
           <tr>
@@ -208,7 +247,6 @@ function ScreensSection({ title, rows, showUse, unit }: { title: string; rows: R
           ))}
         </tbody>
       </table>
-    </>
   );
 }
 

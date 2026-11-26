@@ -281,6 +281,8 @@ textarea { font: inherit; color: inherit; padding: 6px; border: 1px solid var(--
 .block-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px; align-items: center; }
 .revision-row { grid-template-columns: 1fr 1fr auto; }
 .pending-changes { margin: 0; padding-left: 1.2em; font-size: 12px; }
+.logo-preview { display: flex; justify-content: center; padding: 10px; border-radius: 4px; background: repeating-conic-gradient(#8a8f98 0% 25%, #6c717a 0% 50%) 0 0 / 16px 16px; }
+.logo-preview img { display: block; max-width: 100%; max-height: 80px; }
 .block-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .field-error { color: var(--danger); font-size: 12px; }
 .sheet-wrap { flex: 1; overflow: auto; padding: 24px; background: var(--bg); min-width: 0; }

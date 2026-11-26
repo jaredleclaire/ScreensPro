@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDelivery } from '../core/delivery';
 import { addScreens, newDesignRaster } from '../core/design';
-import { demoProject } from '../core/project';
+import { demoProject, parseProject, serializeProject } from '../core/project';
 import { encodeBase64 } from '../core/scene';
 import { newSpecSheet } from '../core/spec';
 import { triangle } from '../viewer/glbFixture';
@@ -87,6 +87,37 @@ describe('HTML spec export', () => {
     const css = pageFooterCss('a"; } </style><b>\\ é');
     expect(css).toContain('content: "a\\22 \\3b  \\7d  \\3c \\2f style\\3e \\3c b\\3e \\5c  \\e9 ";');
     expect(css.match(/"/g)).toHaveLength(6);
+  });
+
+  it('can show the screens as a gallery, with pattern images carried inline', () => {
+    const p = project();
+    const screens = p.specSheets[0].blocks.find((b) => b.kind === 'screens')!;
+    if (screens.kind !== 'screens') throw new Error('expected the screen list');
+    expect(specHtml(p, p.specSheets[0])).not.toContain('screen-cards');
+    screens.layout = 'gallery';
+    const thumb = 'data:image/png;base64,AAAA';
+    const html = specHtml(p, p.specSheets[0], { [p.screens[0].id]: thumb });
+    expect(html.match(/<figure class="screen-card"/g)).toHaveLength(7);
+    // The one screen with a thumbnail gets an image; the rest fall back to a block of color. Nothing is loaded from elsewhere.
+    expect(html.match(/<img[^>]+src="([^"]+)"/g)).toHaveLength(1);
+    expect(html).toContain(`<img src="${thumb}" alt="Test pattern for Upstage wall"`);
+    expect(html).not.toContain('<th>Screen</th><th>Type</th>');
+    screens.layout = 'both';
+    const both = specHtml(p, p.specSheets[0]);
+    expect(both).toContain('screen-cards');
+    expect(both).toContain('<th>Screen</th><th>Type</th>');
+    // The choice is saved with the project.
+    expect(parseProject(serializeProject(p)).specSheets[0].blocks.find((b) => b.kind === 'screens')).toMatchObject({ layout: 'both' });
+  });
+
+  it('shows the project logo in the header, carried inline', () => {
+    const p = project();
+    expect(specHtml(p, p.specSheets[0])).not.toContain('sheet-logo');
+    p.logo = { name: 'logo.png', data: 'data:image/png;base64,AAAA', width: 300, height: 100 };
+    expect(specHtml(p, p.specSheets[0])).toContain('<img class="sheet-logo" src="data:image/png;base64,AAAA" alt=""/></header>');
+    expect(parseProject(serializeProject(p)).logo).toEqual(p.logo);
+    // Anything that is not an inline image is dropped on load.
+    expect(parseProject(serializeProject({ ...p, logo: { ...p.logo, data: 'https://example.com/logo.png' } })).logo).toBeNull();
   });
 
   it('prints web addresses in text sections as links', () => {

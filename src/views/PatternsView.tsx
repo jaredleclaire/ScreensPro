@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zip } from '../core/zip';
 import { ensurePatternFont, PATTERN_FONT } from '../render/font';
+import { loadLogoImage } from '../render/logo';
 import { buildJobs, renderPng, slug, tooLarge, type JobKind, type JobOptions, type PatternJob } from '../render/jobs';
 import { DEFAULT_PATTERN, type PatternOptions } from '../render/pattern';
 import { useStore } from '../state/store';
 import { download } from '../ui/download';
 import { Field, NumberInput } from '../ui/fields';
+import { LogoControl } from './LogoControl';
 
 const SECTIONS: { kind: JobKind; title: string; empty: string }[] = [
   { kind: 'native', title: 'Screen - Native', empty: 'Add screens on the Screens tab.' },
@@ -14,7 +16,7 @@ const SECTIONS: { kind: JobKind; title: string; empty: string }[] = [
   { kind: 'delivery', title: 'Delivery Rasters', empty: 'Create a delivery on the Delivery tab.' },
 ];
 
-const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily'>; label: string }[] = [
+const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily' | 'logo'>; label: string }[] = [
   { key: 'checker', label: 'Tile checker' },
   { key: 'tileNumbers', label: 'Tile numbers' },
   { key: 'guides', label: 'Diagonals, cross and circle' },
@@ -34,7 +36,24 @@ export function PatternsView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const jobs = useMemo(() => buildJobs(project, options), [project, options]);
+  // The logo is decoded once and handed to the pattern code as an image it can draw.
+  const { logo } = project;
+  const [showLogo, setShowLogo] = useState(true);
+  const [logoImage, setLogoImage] = useState<{ data: string; image: HTMLImageElement } | null>(null);
+  useEffect(() => {
+    if (!logo) return;
+    let live = true;
+    void loadLogoImage(logo).then(
+      (image) => live && setLogoImage({ data: logo.data, image }),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [logo]);
+  const drawnLogo = useMemo(() => (logo && showLogo && logoImage?.data === logo.data ? { image: logoImage.image, width: logo.width, height: logo.height } : undefined), [logo, showLogo, logoImage]);
+
+  const jobs = useMemo(() => buildJobs(project, { ...options, pattern: { ...options.pattern, logo: drawnLogo } }), [project, options, drawnLogo]);
 
   // Previews are drawn once the pattern font (and the subsets the screen names need) has loaded.
   const fontText = useMemo(() => project.screens.map((s) => s.name).join(''), [project.screens]);
@@ -108,11 +127,17 @@ export function PatternsView() {
               </label>
             ))}
             <label className="check">
+              <input type="checkbox" checked={!!logo && showLogo} disabled={!logo} onChange={(e) => setShowLogo(e.target.checked)} />
+              Logo{!logo && ' (upload one below)'}
+            </label>
+            <label className="check">
               <input type="checkbox" checked={options.transparent} onChange={(e) => setOptions({ ...options, transparent: e.target.checked })} />
               Transparent around screens
             </label>
             <span className="field-hint">Each screen uses its own color, the same in every image, so mappings can be checked by eye.</span>
           </fieldset>
+
+          <LogoControl />
 
           <Field label="Version" hint="Added to file names, for example _v01.">
             <NumberInput value={options.version} integer min={0} onCommit={(version) => setOptions({ ...options, version })} />

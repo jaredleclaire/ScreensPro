@@ -1,19 +1,45 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { newId } from '../core/project';
 import { issueRevision, nextRevisionLabel, pendingChanges, revisionStatus } from '../core/revisions';
 import { encodeBase64, modelBytes } from '../core/scene';
 import { blockPrints, FIELD_HINTS, moveItem, newSpecSheet, textBlock } from '../core/spec';
-import type { Project, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
+import type { Project, Screen, ScreenListLayout, SpecBlock, SpecRevision, SpecSheet } from '../core/types';
+import { screenThumbs } from '../render/thumbs';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
 import { Field, TextArea, TextInput } from '../ui/fields';
 import { readGlb } from '../viewer/viewer.js';
+import { LogoControl } from './LogoControl';
 import { sheetScene, SpecDocument, type TextBlock } from './SpecDocument';
 
 const TEMPLATE_PARTS: { key: keyof SpecSheet['show']; label: string }[] = [
   { key: 'deliveryDiagram', label: 'Delivery raster diagram' },
   { key: 'pixelMap', label: 'Pixel map' },
 ];
+
+const SCREEN_LAYOUTS: { value: ScreenListLayout; label: string }[] = [
+  { value: 'table', label: 'Table' },
+  { value: 'gallery', label: 'Gallery with test patterns' },
+  { value: 'both', label: 'Gallery, then table' },
+];
+
+/** Whether the sheet shows the gallery of screens, which is what needs pattern thumbnails. */
+const hasGallery = (sheet: SpecSheet | null) => !!sheet?.blocks.some((b) => b.kind === 'screens' && (b.layout ?? 'table') !== 'table');
+
+/** Pattern thumbnails for the screens, redrawn when any of them changes. Empty until drawn, and while `on` is false. */
+function useScreenThumbs(screens: Screen[], on: boolean): Record<string, string> {
+  const key = on ? JSON.stringify(screens) : '';
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    void screenThumbs(JSON.parse(key)).then((t) => live && setThumbs(t));
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return thumbs;
+}
 
 const KIND_NAME: Record<SpecBlock['kind'], string> = { text: 'Text', screens: 'Screen list', viewer: '3D view', designs: 'Design rasters', templates: 'Delivery rasters', revisions: 'Revisions' };
 
@@ -22,6 +48,9 @@ export function SpecView() {
   const [sheetId, setSheetId] = useState<string | null>(null);
 
   const sheet = project.specSheets.find((s) => s.id === sheetId) ?? project.specSheets[0] ?? null;
+  const gallery = hasGallery(sheet);
+  const inUse = sheet && gallery ? sheetScene(project, sheet).rows.map((r) => r.screen) : [];
+  const thumbs = useScreenThumbs(inUse, gallery);
 
   const create = () => {
     const titles = new Set(project.specSheets.map((s) => s.title));
@@ -69,7 +98,7 @@ export function SpecView() {
     // Loaded on demand: the static renderer is only needed for exports.
     const { specHtml } = await import('./exportSpec');
     // The file is named for the revision it holds, so issued copies do not overwrite each other.
-    download(`${fileStem([sheet.title, revisionStatus(project, sheet)?.name].filter(Boolean).join(' '), 'content-spec')}.html`, specHtml(project, sheet), 'text/html');
+    download(`${fileStem([sheet.title, revisionStatus(project, sheet)?.name].filter(Boolean).join(' '), 'content-spec')}.html`, specHtml(project, sheet, gallery ? await screenThumbs(inUse) : {}), 'text/html');
   };
 
   return (
@@ -91,6 +120,8 @@ export function SpecView() {
           <Field label="Title">
             <TextInput value={sheet.title} onCommit={(title) => save({ title })} />
           </Field>
+
+          <LogoControl />
 
           <fieldset>
             <legend>Deliveries covered</legend>
@@ -126,7 +157,20 @@ export function SpecView() {
                   </button>
                 </div>
                 {b.kind === 'text' && <TextBlockEditor block={b} onChange={(patch) => setBlock(b.id, patch)} />}
-                {b.kind === 'screens' && <span className="field-hint">Lists every screen the chosen deliveries use, from the Screens tab.</span>}
+                {b.kind === 'screens' && (
+                  <>
+                    <Field label="Show as">
+                      <select value={b.layout ?? 'table'} onChange={(e) => save({ blocks: sheet.blocks.map((x) => (x.id === b.id ? { ...b, layout: e.target.value as ScreenListLayout } : x)) })}>
+                        {SCREEN_LAYOUTS.map((l) => (
+                          <option key={l.value} value={l.value}>
+                            {l.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <span className="field-hint">Lists every screen the chosen deliveries use, from the Screens tab. The gallery draws each screen's test pattern, all at the same physical scale.</span>
+                  </>
+                )}
                 {b.kind === 'viewer' && (
                   <>
                     <SetModelControl />
@@ -208,7 +252,7 @@ export function SpecView() {
       </aside>
 
       <div className="sheet-wrap">
-        <SpecDocument project={project} sheet={sheet} />
+        <SpecDocument project={project} sheet={sheet} thumbs={thumbs} />
       </div>
     </div>
   );

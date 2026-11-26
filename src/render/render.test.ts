@@ -4,7 +4,8 @@ import { addScreens, newDesignRaster } from '../core/design';
 import { demoProject } from '../core/project';
 import { crc32, zip } from '../core/zip';
 import { buildJobs, slug, tooLarge, type JobOptions } from './jobs';
-import { DEFAULT_PATTERN, parseHex, tileGrid } from './pattern';
+import { isLight } from './logo';
+import { DEFAULT_PATTERN, logoBox, parseHex, tileGrid } from './pattern';
 
 const options: JobOptions = { pattern: DEFAULT_PATTERN, transparent: false, version: 3, include: { native: true, 'screen-design': true, design: true, delivery: true, matte: true } };
 
@@ -22,6 +23,23 @@ describe('pattern helpers', () => {
     expect(tileGrid(p.screens[4])).toEqual({ cols: 14, rows: 8 }); // 16:9 projection
     expect(tileGrid({ ...p.screens[4], pxW: 1080, pxH: 1920 } as typeof p.screens[4])).toEqual({ cols: 8, rows: 14 });
   });
+  it('fits a logo above the label, or in the middle when there is no label', () => {
+    // A wide logo on a wide screen is limited by width; it sits in the band above the name.
+    expect(logoBox(1000, 500, 400, 100, true)).toEqual({ vertical: false, cx: 0, cy: -180, width: 340, height: 85 });
+    // A square logo is limited by height.
+    expect(logoBox(1000, 500, 200, 200, true)).toMatchObject({ width: 85, height: 85 });
+    expect(logoBox(1000, 500, 200, 200, false)).toMatchObject({ cy: 0, width: 200, height: 200 });
+    // A tall screen is read sideways, so the logo is laid out along its length.
+    expect(logoBox(200, 1000, 400, 100, true)).toMatchObject({ vertical: true, cy: -72, width: 136, height: 34 });
+  });
+
+  it('spots a logo too light for white paper, ignoring transparent pixels', () => {
+    const px = (...p: number[][]) => new Uint8ClampedArray(p.flat());
+    expect(isLight(px([255, 255, 255, 255], [0, 0, 0, 0], [0, 0, 0, 0]))).toBe(true);
+    expect(isLight(px([20, 20, 20, 255], [255, 255, 255, 30]))).toBe(false);
+    expect(isLight(px([0, 0, 0, 0]))).toBe(false);
+  });
+
   it('parses colors', () => {
     expect(parseHex('#3b82f6')).toEqual([59, 130, 246]);
     expect(parseHex('#fff')).toEqual([255, 255, 255]);

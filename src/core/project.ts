@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -17,6 +17,7 @@ export function emptyProject(name = 'Untitled project'): Project {
     deliveries: [],
     specSheets: [],
     model: null,
+    logo: null,
   };
 }
 
@@ -222,7 +223,7 @@ const parseFields = (raw: unknown): SpecField[] => (Array.isArray(raw) ? raw : [
 function parseBlock(raw: unknown): SpecBlock | null {
   if (!isObj(raw)) return null;
   const id = typeof raw.id === 'string' && raw.id ? raw.id : newId();
-  if (raw.kind === 'screens') return { id, kind: 'screens', title: str(raw.title, 'Screens') };
+  if (raw.kind === 'screens') return { id, kind: 'screens', title: str(raw.title, 'Screens'), ...(raw.layout === 'gallery' || raw.layout === 'both' ? { layout: raw.layout } : {}) };
   if (raw.kind === 'viewer') return { id, kind: 'viewer', title: str(raw.title, '3D View') };
   if (raw.kind === 'designs') return { id, kind: 'designs', title: str(raw.title, 'Design Rasters') };
   if (raw.kind === 'templates') return { id, kind: 'templates', title: str(raw.title, 'Templates') };
@@ -296,6 +297,12 @@ function parseModel(raw: unknown): SetModel | null {
 }
 
 /** Parse and validate a project file. Throws an Error with a readable message. */
+function parseLogo(raw: unknown): Logo | null {
+  if (!isObj(raw) || typeof raw.data !== 'string' || !raw.data.startsWith('data:image/')) return null;
+  if (!isNum(raw.width) || !isNum(raw.height) || raw.width <= 0 || raw.height <= 0) return null;
+  return { name: str(raw.name, 'logo.png'), data: raw.data, width: raw.width, height: raw.height, ...(raw.onDark === true ? { onDark: true } : {}) };
+}
+
 export function parseProject(text: string): Project {
   let raw: unknown;
   try {
@@ -329,5 +336,5 @@ export function parseProject(text: string): Project {
   const deliveryIds = new Set(deliveries.map((d) => d.id));
   const specSheets = (Array.isArray(raw.specSheets) ? raw.specSheets : []).map((x, i) => parseSheet(x, i, deliveryIds)).filter((x) => x !== null);
 
-  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model) };
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model), logo: parseLogo(raw.logo) };
 }

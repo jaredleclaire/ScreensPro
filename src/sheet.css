@@ -16,10 +16,11 @@
 .sheet h3 span, .sheet h4 span { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sheet h2, .sheet h3, .sheet h4 { break-after: avoid; }
 .sheet-facts + .sheet-notes { margin-top: 10px; }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.sheet-logo { display: block; max-width: 1.7in; max-height: 0.6in; object-fit: contain; flex: none; }
+.sheet-logo.on-dark { box-sizing: border-box; padding: 6px 10px; border-radius: 3px; background: var(--ink); }
+.sheet-title { flex: 1; min-width: 0; }
 .sheet-project { margin: 0 0 2px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
-.sheet-delivery { margin: 0; text-align: right; color: var(--ink-2); }
-.sheet-delivery strong { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
 .sheet-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 0; }
 .sheet-facts > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .sheet-facts dt { color: var(--ink-2); }
@@ -32,6 +33,14 @@
 .rev-label { font-weight: 600; white-space: nowrap; }
 .rev-date { white-space: nowrap; color: var(--ink-2); }
 .rev-changes { margin: 0; padding-left: 1.2em; }
+.screen-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.screen-cards + table { margin-top: 14px; }
+.screen-card { margin: 0; min-width: 0; break-inside: avoid; }
+.screen-art { display: flex; align-items: center; justify-content: center; height: 116px; background: #f3f4f6; border: 1px solid var(--rule); border-radius: 3px; }
+.screen-art img, .screen-art span { display: block; max-width: calc(100% - 12px); }
+.screen-art img { height: auto; }
+.screen-card figcaption { display: flex; flex-direction: column; margin-top: 5px; color: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.screen-card figcaption strong { color: var(--ink); font-size: 12px; }
 .sheet-caption { margin: 6px 0 0; color: var(--ink-2); font-size: 11px; }
 .sheet-diagram { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .diagram-bg { fill: #f3f4f6; stroke: var(--ink-2); }
@@ -59,7 +68,7 @@
 @media print {
   @page { margin: 0.5in; }
   .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
-  .sheet .swatch, .sheet-diagram rect, .viewer canvas { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sheet .swatch, .sheet-diagram rect, .viewer canvas, .screen-art, .screen-art img, .screen-art span, .sheet-logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .viewer-ui, .viewer-help { display: none; }
 }
 

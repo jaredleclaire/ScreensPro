@@ -159,6 +159,9 @@ export interface SpecField {
   value: string;
 }
 
+/** How a sheet lists its screens: a table of figures, cards with each screen's test pattern, or the cards then the table. */
+export type ScreenListLayout = 'table' | 'gallery' | 'both';
+
 /**
  * One section of a spec sheet, printed in list order.
  *
@@ -171,7 +174,7 @@ export interface SpecField {
  */
 export type SpecBlock =
   | { id: string; kind: 'text'; title: string; fields: SpecField[]; body: string }
-  | { id: string; kind: 'screens'; title: string }
+  | { id: string; kind: 'screens'; title: string; layout?: ScreenListLayout }
   | { id: string; kind: 'viewer'; title: string }
   | { id: string; kind: 'designs'; title: string }
   | { id: string; kind: 'templates'; title: string }
@@ -237,6 +240,18 @@ export interface SetModel {
   textures: number;
 }
 
+/** A logo for spec sheets and test patterns, kept inside the project so files and exports stay self-contained. */
+export interface Logo {
+  /** Original file name. */
+  name: string;
+  /** PNG data URL. */
+  data: string;
+  width: number;
+  height: number;
+  /** Put a dark panel behind it on spec sheets, for a light logo that would vanish on white paper. */
+  onDark?: boolean;
+}
+
 export const SCHEMA = 'screenspro/1';
 
 export interface Project {
@@ -249,4 +264,6 @@ export interface Project {
   specSheets: SpecSheet[];
   /** When set, 3D views show this model instead of the screens' own positions. */
   model: SetModel | null;
+  /** Shown in spec sheet headers and, optionally, on test patterns. */
+  logo: Logo | null;
 }

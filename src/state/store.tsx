@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { demoProject, parseProject, serializeProject } from '../core/project';
 import { keepDeliveries } from '../core/spec';
-import type { Delivery, DesignRaster, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
+import type { Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
 import { loadModelData, saveModelData } from './modelStore';
 
 const STORAGE_KEY = 'screenspro.project';
@@ -28,6 +28,7 @@ type Action =
   | { type: 'saveSheet'; sheet: SpecSheet }
   | { type: 'deleteSheet'; id: string }
   | { type: 'setModel'; model: SetModel | null }
+  | { type: 'setLogo'; logo: Logo | null }
   | { type: 'hydrateModel'; data: string | null }
   | { type: 'undo' }
   | { type: 'redo' };
@@ -95,6 +96,8 @@ function edit(project: Project, action: Action): Project {
       return { ...project, specSheets: project.specSheets.filter((s) => s.id !== action.id) };
     case 'setModel':
       return { ...project, model: action.model };
+    case 'setLogo':
+      return { ...project, logo: action.logo };
     default:
       return project;
   }

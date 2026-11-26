@@ -16,6 +16,8 @@ export interface PatternOptions {
   coordinates: boolean;
   /** CSS font family for all pattern text. The font must already be loaded. */
   fontFamily?: string;
+  /** Drawn on every screen when given. The image must already be loaded. */
+  logo?: { image: CanvasImageSource; width: number; height: number };
 }
 
 /** Used when no family is given. The app passes the bundled pattern font. */
@@ -41,6 +43,34 @@ export function parseHex(color: string): [number, number, number] {
 }
 
 const rgb = (c: [number, number, number], scale = 1) => `rgb(${c.map((v) => Math.round(v * scale)).join(',')})`;
+
+/**
+ * Where a logo goes on a screen of w by h, as a rectangle centered on (cx, cy) in the same
+ * turned frame the label uses: tall screens are read sideways, so `vertical` means the
+ * frame is rotated a quarter turn counter-clockwise about the screen's center.
+ * With the label on, the logo sits in the clear band above it; without, it takes the middle.
+ */
+export function logoBox(w: number, h: number, logoW: number, logoH: number, withLabel: boolean): { vertical: boolean; cx: number; cy: number; width: number; height: number } {
+  const vertical = h > w * 1.5;
+  const W = vertical ? h : w;
+  const H = vertical ? w : h;
+  const maxW = W * (withLabel ? 0.4 : 0.6);
+  const maxH = H * (withLabel ? 0.17 : 0.4);
+  const k = Math.min(maxW / Math.max(1, logoW), maxH / Math.max(1, logoH));
+  return { vertical, cx: 0, cy: withLabel ? -H * 0.36 : 0, width: logoW * k, height: logoH * k };
+}
+
+function drawLogo(ctx: CanvasRenderingContext2D, logo: NonNullable<PatternOptions['logo']>, w: number, h: number, px: number, withLabel: boolean): void {
+  const box = logoBox(w, h, logo.width, logo.height, withLabel);
+  // Too small to make out: leave it off rather than draw a smudge.
+  if (box.height / px < 10) return;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  if (box.vertical) ctx.rotate(-Math.PI / 2);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(logo.image, box.cx - box.width / 2, box.cy - box.height / 2, box.width, box.height);
+  ctx.restore();
+}
 
 /**
  * Draw one screen's test pattern into the rectangle (0, 0, w, h) of the
@@ -103,6 +133,8 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
 
   // Labels are set in capitals throughout.
   if (o.labels) drawLabel(ctx, [screen.name, ...caption].map((line) => line.toUpperCase()), w, h, px, o.fontFamily ?? DEFAULT_FONT);
+
+  if (o.logo) drawLogo(ctx, o.logo, w, h, px, o.labels);
 
   punchRemoved(ctx, screen, w, h);
 

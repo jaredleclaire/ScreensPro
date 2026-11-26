@@ -47,7 +47,11 @@ npm test
   - *factor*: native resolution × a multiplier.
 - **Design raster**: screens at their design resolution, laid out for content production.
 - **Delivery**: a design raster packed as tightly as possible, each screen at its scaled or native size. A delivery covers every screen in its design raster, or only the ones ticked in its screen list; type and tag buttons select several at once.
-- **Spec sheet**: a printable content specification covering one or more deliveries. It is an ordered list of sections: text sections you write (show details, video format, delivery method, notes) and generated ones. The generated sections are the screens in use, a 3D view, the design rasters (each one behind the chosen deliveries, once, in full) and the delivery rasters (each delivery's diagram and pixel map). Screens are numbered per design raster, and delivery diagrams and pixel maps reuse those numbers.
+- **Spec sheet**: a printable content specification covering one or more deliveries. It is an ordered list of sections: text sections you write (show details, video format, delivery method, notes) and generated ones. The generated sections are the screens in use (as a table, as a gallery of cards showing each screen's test pattern at a common physical scale, or both), a 3D view, the design rasters (each one behind the chosen deliveries, once, in full) and the delivery rasters (each delivery's diagram and pixel map). Screens are numbered per design raster, and delivery diagrams and pixel maps reuse those numbers.
+
+## Logo
+
+A project can carry one logo, uploaded from the Specs or Patterns tab. A PNG with a transparent background works best; larger images are scaled down to 800 pixels on the long side and stored inside the project file. The logo is shown in the header of every spec sheet and, when ticked on the Patterns tab, drawn on each screen's test pattern above its name. A light logo gets a dark panel behind it on spec sheets so it does not vanish on white paper; this is chosen automatically on upload and can be switched off.
 
 ## Revisions
 
