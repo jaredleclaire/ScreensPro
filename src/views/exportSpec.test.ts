@@ -36,7 +36,7 @@ describe('HTML spec export', () => {
     expect(html).toContain('data-viewer');
     expect(html).toContain('export function mountViewer');
     const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
-    expect(scene.screens).toHaveLength(7);
+    expect(scene.screens).toHaveLength(6);
     expect(scene.screens[0]).toMatchObject({ name: 'Wall </script><b>', w: 12, h: 5 });
     // A screen name cannot close the script element early.
     expect(html.match(/<\/script>/g)).toHaveLength(1);
@@ -97,7 +97,7 @@ describe('HTML spec export', () => {
     screens.layout = 'gallery';
     const thumb = 'data:image/png;base64,AAAA';
     const html = specHtml(p, p.specSheets[0], { [p.screens[0].id]: thumb });
-    expect(html.match(/<figure class="screen-card"/g)).toHaveLength(7);
+    expect(html.match(/<figure class="screen-card"/g)).toHaveLength(6);
     // The one screen with a thumbnail gets an image; the rest fall back to a block of color. Nothing is loaded from elsewhere.
     expect(html.match(/<img[^>]+src="([^"]+)"/g)).toHaveLength(1);
     expect(html).toContain(`<img src="${thumb}" alt="Test pattern for Upstage wall"`);

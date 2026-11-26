@@ -50,10 +50,10 @@ describe('spec sheets', () => {
       { delivery: stage, layout: layoutDelivery(p, stage) },
     ]);
     expect(rest).toEqual([]);
-    expect(main.placed).toHaveLength(7);
-    expect([...main.numbers.values()]).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(main.placed).toHaveLength(6);
+    expect([...main.numbers.values()]).toEqual([1, 2, 3, 4, 5, 6]);
     expect(main.usedIn.get(p.screens[0].id)).toEqual(['Full', 'Stage']);
-    expect(main.usedIn.get(p.screens[6].id)).toEqual(['Full']);
+    expect(main.usedIn.get(p.screens[5].id)).toEqual(['Full']);
   });
 
   it('removes deleted deliveries from sheets and drops sheets left empty', () => {
@@ -71,17 +71,17 @@ describe('spec sheets', () => {
     const d = p.deliveries[0];
     const facts = specFacts(layoutDelivery(p, d)!, d);
     expect(facts[1]).toEqual({ label: 'Delivery Raster', value: '2520 × 1486 px · 1.70:1 · 3.74 MP' });
-    expect(facts[0].value).toBe('Main · 6906 × 944 px');
+    expect(facts[0].value).toBe('Main · 6646 × 944 px');
     expect(facts.map((f) => f.label)).toEqual(['Design Raster', 'Delivery Raster', 'Screens']);
   });
 
   it('mentions rotation, native packing and padding only when they apply', () => {
     const p = project();
-    const d = { ...p.deliveries[0], allowRotation: true, padding: 8, overrides: { [p.screens[6].id]: { source: 'native' as const } } };
+    const d = { ...p.deliveries[0], allowRotation: true, padding: 8, overrides: { [p.screens[5].id]: { source: 'native' as const } } };
     const facts = specFacts(layoutDelivery(p, d)!, d);
     const labels = facts.map((f) => f.label);
     expect(labels).toContain('Padding');
-    expect(facts.find((f) => f.label === 'Native Resolution')!.value).toBe('1 of 7 screens are packed at native resolution');
+    expect(facts.find((f) => f.label === 'Native Resolution')!.value).toBe('1 of 6 screens are packed at native resolution');
     if (labels.includes('Rotation')) expect(facts.find((f) => f.label === 'Rotation')!.value).toMatch(/turned 90° clockwise/);
   });
 

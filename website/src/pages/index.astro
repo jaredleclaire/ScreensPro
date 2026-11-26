@@ -2,13 +2,18 @@
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import '../styles/home.css';
+import { existsSync } from 'node:fs';
 import { APP_URL, DOCS_URL } from '../site';
+
+// The 3D view shows this set model when the file exists, and the demo show's placed screens when it does not.
+const demoModel = existsSync(new URL('../../public/demo-set.glb', import.meta.url)) ? '/demo-set.glb' : undefined;
 
 const title = 'ScreensPro: screen specs and content templates';
 const description =
 	'ScreensPro keeps track of every screen in a show and builds the rasters, test patterns and spec sheets content teams work from. It runs in the browser; a project is a file you save and share.';
 
 const steps = [
+	{ id: 'build', short: 'Build', doc: 'concepts/screens/' },
 	{ id: 'screens', short: 'Screens', doc: 'concepts/screens/' },
 	{ id: 'native', short: 'Native', doc: 'concepts/screens/' },
 	{ id: 'scale', short: 'Scale', doc: 'concepts/scale-modes/' },
@@ -75,6 +80,7 @@ const outputs = [
 			</a>
 			<nav aria-label="Site">
 				<a href="#workflow">Workflow</a>
+				<a href="#view-3d">3D view</a>
 				<a href="#concepts">Concepts</a>
 				<a href={DOCS_URL}>Docs</a>
 				<a class="btn small" href={APP_URL}>Open the app</a>
@@ -113,7 +119,7 @@ const outputs = [
 							}
 						</ol>
 						<div class="stage-panel">
-							<svg class="stage" viewBox="0 0 1000 640" role="group" aria-label="The demo show's seven screens, rearranged at each step of the workflow"></svg>
+							<svg class="stage" viewBox="0 0 1000 640" role="group" aria-label="The demo show's six screens, rearranged at each step of the workflow"></svg>
 						</div>
 						<p class="readout" data-readout aria-live="off">&nbsp;</p>
 						<p class="hint">Hover or focus a screen for its figures. Sizes and packing are computed by the app’s own code.</p>
@@ -123,22 +129,42 @@ const outputs = [
 				<div class="steps">
 					<h2 class="sr-only" id="workflow-title">The workflow</h2>
 
+					<article class="step" data-step id="step-build">
+						<p class="num">1 · Build a screen</p>
+						<h3>Make each screen the way it is built.</h3>
+						<p>
+							An LED wall is one <dfn>tile</dfn> repeated. Pick the tile, say how many columns and rows, and ScreensPro works out the wall’s
+							physical size and native resolution. This is the upstage wall: 24 × 10 tiles of 500 mm at 2.6 mm pitch.
+						</p>
+						<p>
+							Real walls are rarely plain rectangles. <dfn>Removed tiles</dfn> make room for doorways, steps and shaped edges. The wall keeps
+							its full pixel rectangle, so content still lines up around the gap.
+						</p>
+						<p class="live" data-build-out aria-live="polite"></p>
+						<div class="control">
+							<span>Click a tile to take it out or put it back.</span>
+							<button type="button" class="btn ghost small" data-replay>Replay</button>
+						</div>
+						<a class="more" href={`${DOCS_URL}concepts/screens/`}>LED walls and removed tiles →</a>
+					</article>
+
 					<article class="step" data-step id="step-screens">
-						<p class="num">1 · Screens</p>
+						<p class="num">2 · Screens</p>
 						<h3>Start with what is physically there.</h3>
 						<p>
-							A <dfn>screen</dfn> is an LED wall, a projection surface or a monitor. Each one has a <dfn>physical size</dfn> and a <dfn>native resolution</dfn>. For an LED wall you pick the tile and say how many; ScreensPro works out the rest.
+							Every <dfn>screen</dfn> is made the same way, whether it is an LED wall, a projection surface or a monitor. Each one has a
+							<dfn>physical size</dfn> and a <dfn>native resolution</dfn>, and takes its place in the show.
 						</p>
-						<p>This is the demo show: a 12 m upstage wall, a header, two portals, two IMAG projection screens and a confidence monitor.</p>
+						<p>This is the demo show: the 12 m upstage wall, a header, two portals and two IMAG projection screens.</p>
 						<a class="more" href={`${DOCS_URL}concepts/screens/`}>Screens in the docs →</a>
 					</article>
 
 					<article class="step" data-step id="step-native">
-						<p class="num">2 · Native resolution</p>
+						<p class="num">3 · Native resolution</p>
 						<h3>Pixels do not agree on size.</h3>
 						<p>
-							Draw every screen by its native pixel count and the stage stops making sense. The confidence monitor is now nearly as big as the
-							12 m wall, and twice the width of a 6 m IMAG screen.
+							Draw every screen by its native pixel count and the stage stops making sense. Each 6 m IMAG screen is now nearly as wide as the 12 m
+							wall and taller than it, while the 16 m header comes out narrower than the wall beneath it.
 						</p>
 						<p>
 							That is <dfn>pixel pitch</dfn>: the distance between neighboring pixels, which differs from screen to screen. Content designed
@@ -148,7 +174,7 @@ const outputs = [
 					</article>
 
 					<article class="step" data-step id="step-scale">
-						<p class="num">3 · Scale mode</p>
+						<p class="num">4 · Scale mode</p>
 						<h3>Give every screen a design resolution.</h3>
 						<p>
 							A <dfn>scale mode</dfn> says how a screen’s <dfn>design resolution</dfn> is derived. The default is <em>density</em>: physical size ×
@@ -169,7 +195,7 @@ const outputs = [
 					</article>
 
 					<article class="step" data-step id="step-design">
-						<p class="num">4 · Design raster</p>
+						<p class="num">5 · Design raster</p>
 						<h3>Lay the screens out as one canvas.</h3>
 						<p>
 							A <dfn>design raster</dfn> holds screens at their design resolution, positioned for content production. This is the canvas
@@ -183,22 +209,22 @@ const outputs = [
 					</article>
 
 					<article class="step" data-step id="step-delivery">
-						<p class="num">5 · Delivery</p>
+						<p class="num">6 · Delivery</p>
 						<h3>Pack it tight for playback.</h3>
 						<p>
 							A <dfn>delivery</dfn> is a design raster packed as tightly as possible: the frame that actually gets rendered and handed over. Each
 							screen is packed at its design size or at native resolution, and a delivery can cover every screen or only the ones you tick.
 						</p>
 						<label class="control check">
-							<input type="checkbox" data-rotate checked />
-							<span>Let the packer turn screens 90°</span>
+							<input type="checkbox" data-rotate />
+							<span>Optional: let the packer turn screens 90°</span>
 						</label>
 						<p class="live" data-delivery-out aria-live="polite"></p>
 						<a class="more" href={`${DOCS_URL}concepts/deliveries/`}>Deliveries →</a>
 					</article>
 
 					<article class="step" data-step id="step-mapping">
-						<p class="num">6 · Mapping</p>
+						<p class="num">7 · Mapping</p>
 						<h3>Keep both layouts connected.</h3>
 						<p>
 							Every screen now has two addresses: where it sits in the design raster and where it lands in the delivery. ScreensPro exports that
@@ -214,7 +240,7 @@ const outputs = [
 					</article>
 
 					<article class="step" data-step id="step-spec">
-						<p class="num">7 · Spec sheet</p>
+						<p class="num">8 · Spec sheet</p>
 						<h3>Tell everyone, and keep them current.</h3>
 						<p>
 							A <dfn>spec sheet</dfn> is the printable content specification: the screens in use, the design rasters, the delivery rasters and
@@ -226,6 +252,26 @@ const outputs = [
 						</p>
 						<a class="more" href={`${DOCS_URL}concepts/spec-sheets/`}>Spec sheets →</a>
 					</article>
+				</div>
+			</section>
+
+			<section class="band view3d" id="view-3d" data-view3d>
+				<div class="view3d-text">
+					<p class="eyebrow">3D view</p>
+					<h2>See the stage, not just the rasters.</h2>
+					<p class="lede">
+						A spec sheet can carry a 3D view of the show: screens placed by position over a 1 m floor grid, or a set model exported from
+						Blender and shown as authored.
+					</p>
+					<p class="lede small">
+						It travels inside the sheet’s HTML export, so anyone can orbit the stage in a browser with nothing to install. This is the same
+						viewer, showing the demo show.
+					</p>
+					<a class="text-link" href={`${DOCS_URL}outputs/set-model/`}>3D view and set model →</a>
+				</div>
+				<div class="view3d-stage">
+					<div class="viewer" data-viewer data-model={demoModel}></div>
+					<p class="hint">Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom. Double-click to reset.</p>
 				</div>
 			</section>
 
@@ -279,6 +325,7 @@ const outputs = [
 
 		<script>
 			import '../explainer/explainer.ts';
+			import '../explainer/view3d.ts';
 		</script>
 	</body>
 </html>

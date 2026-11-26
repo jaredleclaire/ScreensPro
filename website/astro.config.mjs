@@ -6,11 +6,13 @@ import starlight from '@astrojs/starlight';
 // The workflow explainer on the home page runs the app's own math (scaling, packing),
 // so it imports straight from the app's core folder one level up.
 const core = fileURLToPath(new URL('../src/core', import.meta.url));
+// The 3D view section mounts the app's own viewer.
+const viewer = fileURLToPath(new URL('../src/viewer', import.meta.url));
 
 export default defineConfig({
 	site: 'https://screenspro.app',
 	vite: {
-		resolve: { alias: { '@core': core } },
+		resolve: { alias: { '@core': core, '@viewer': viewer } },
 		server: { fs: { allow: ['..'] } },
 	},
 	integrations: [

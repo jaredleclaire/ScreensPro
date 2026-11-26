@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "paths": { "@core/*": ["../src/core/*"] }
+    "paths": { "@core/*": ["../src/core/*"], "@viewer/*": ["../src/viewer/*"] }
   },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]

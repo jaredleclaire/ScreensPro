@@ -60,16 +60,17 @@ export function demoProject(): Project {
   const fixed = (name: string, kind: FixedScreen['kind'], pxW: number, pxH: number, mmW: number, mmH: number, tags: string[]): FixedScreen => ({
     id: newId(), name, tags, color: PALETTE[p.screens.length % PALETTE.length], notes: '', kind, pxW, pxH, mmW, mmH,
   });
-  p.screens.push(led('Upstage wall', 1, 24, 10, ['stage']));
+  // The upstage wall has stepped top corners: 3, 2 and 1 tiles left out of the top three rows at each end.
+  const corners = [3, 2, 1].flatMap((n, row) => Array.from({ length: n }, (_, i) => [{ col: i, row }, { col: 23 - i, row }]).flat());
+  p.screens.push({ ...led('Upstage wall', 1, 24, 10, ['stage']), removed: corners });
   p.screens.push(led('Header', 3, 32, 2, ['stage']));
   p.screens.push(led('Portal SL', 3, 2, 12, ['stage', 'portals']));
   p.screens.push(led('Portal SR', 3, 2, 12, ['stage', 'portals']));
-  p.screens.push(fixed('IMAG left', 'projection', 1920, 1080, 6096, 3429, ['imag']));
-  p.screens.push(fixed('IMAG right', 'projection', 1920, 1080, 6096, 3429, ['imag']));
-  p.screens.push(fixed('Confidence', 'monitor', 3840, 2160, 1650.3, 928.3, ['foh']));
-  // A simple stage: wall upstage, header above, portals and IMAG angled in, confidence monitor facing the stage.
+  p.screens.push(fixed('IMAG left', 'projection', 3840, 2160, 6096, 3429, ['imag']));
+  p.screens.push(fixed('IMAG right', 'projection', 3840, 2160, 6096, 3429, ['imag']));
+  // A simple stage: wall upstage, header above, portals and IMAG angled in.
   const at = (x: number, y: number, z: number, rotY = 0): Placement => ({ x, y, z, rotX: 0, rotY, rotZ: 0 });
-  [at(0, 1000, 0), at(0, 6200, 1500), at(7000, 0, 2000, -20), at(-7000, 0, 2000, 20), at(-13000, 3000, 1000, 15), at(13000, 3000, 1000, -15), at(0, 300, 14000, 180)].forEach((placement, i) => {
+  [at(0, 1000, 0), at(0, 6200, 1500), at(7000, 0, 2000, -20), at(-7000, 0, 2000, 20), at(-13000, 3000, 1000, 15), at(13000, 3000, 1000, -15)].forEach((placement, i) => {
     p.screens[i].placement = placement;
   });
   return p;

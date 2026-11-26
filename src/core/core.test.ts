@@ -133,7 +133,8 @@ describe('project', () => {
 });
 
 describe('removed tiles', () => {
-  const wall = () => demoProject().screens[0] as LedScreen; // 24 × 10 tiles of 192 px
+  // The demo show's upstage wall with every tile in place: 24 × 10 tiles of 192 px.
+  const wall = () => withRemoved(demoProject().screens[0] as LedScreen, []);
   it('keeps only tiles inside the grid, once each, in reading order', () => {
     const s = withRemoved(wall(), [{ col: 5, row: 2 }, { col: 0, row: 0 }, { col: 5, row: 2 }, { col: 24, row: 0 }, { col: 1, row: -1 }]);
     expect(s.removed).toEqual([{ col: 0, row: 0 }, { col: 5, row: 2 }]);
@@ -179,6 +180,6 @@ describe('removed tiles in a drawing', () => {
   });
   it('passes holes to the 3D scene as fractions of the face', () => {
     expect(sceneFor([s]).scene.screens[0].holes).toEqual([{ x: 0, y: 0, w: 0.25, h: 0.5 }, { x: 0.75, y: 0.5, w: 0.25, h: 0.5 }]);
-    expect('holes' in sceneFor([demoProject().screens[0]]).scene.screens[0]).toBe(false);
+    expect('holes' in sceneFor([demoProject().screens[1]]).scene.screens[0]).toBe(false);
   });
 });

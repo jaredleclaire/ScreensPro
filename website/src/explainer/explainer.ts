@@ -1,9 +1,10 @@
 /**
  * The workflow explainer on the home page.
  *
- * One SVG stage shows the demo show's seven screens. As the reader scrolls through
- * the steps, the same seven rectangles move between "scenes": physical size, native
- * resolution, design resolution, design raster, delivery, mapping and spec sheet.
+ * One SVG stage shows the demo show's six screens. As the reader scrolls through
+ * the steps, the same six rectangles move between "scenes": building one wall from
+ * tiles, physical size, native resolution, design resolution, design raster,
+ * delivery, mapping and spec sheet.
  *
  * Nothing here is drawn by hand. Sizes come from the app's scale math and the
  * delivery layout comes from the app's packer, imported from src/core.
@@ -12,8 +13,8 @@ import { layoutDelivery, newDelivery } from '@core/delivery';
 import { newDesignRaster, placeEntries, rasterSize } from '@core/design';
 import { demoProject } from '@core/project';
 import { designSize, scaleFactor } from '@core/scale';
-import { KIND_LABEL, nativeRes, pitchMm, sizeMm } from '@core/screen';
-import type { Project, Screen, Size } from '@core/types';
+import { KIND_LABEL, nativeRes, pitchMm, removedTiles, sizeMm, tileCount, withRemoved } from '@core/screen';
+import type { Project, Screen, Size, TilePos } from '@core/types';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VB = { w: 1000, h: 640 };
@@ -41,6 +42,12 @@ interface Scene {
 	frame: Rect;
 	frameAlpha: number;
 	frameLabel: string;
+	/** Shows the frame's label without the frame. Defaults to frameAlpha. */
+	frameLabelAlpha?: number;
+	/** Per-screen opacity. Omitted = every screen shown. */
+	alphas?: number[];
+	/** Screen name labels. Omitted = shown. */
+	nameAlpha?: number;
 	/** Design-raster outlines and connector lines, used by the mapping scene. */
 	ghostAlpha: number;
 	/** The spec sheet page behind the screens. */
@@ -53,6 +60,8 @@ interface Model {
 	scenes: Scene[];
 	ghosts: Box[];
 	ghostFrame: Rect;
+	designLabel: string;
+	buildNote: string;
 	details: string[];
 	paper: PaperText[];
 	densityNote: string;
@@ -84,12 +93,11 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 
 /**
  * Lay the demo show out the way the audience sees it: header across the top, the wall
- * in the middle with a portal either side, IMAG screens outside those, and the
- * confidence monitor underneath. Works for any set of sizes, so the same arrangement
+ * in the middle with a portal either side, and IMAG screens outside those. Works for any set of sizes, so the same arrangement
  * is used for millimeters, native pixels and design pixels.
  */
 function arrange(sizes: Size[], gap: number): Rect[] {
-	const [wall, header, portalSL, portalSR, imagL, imagR, conf] = sizes;
+	const [wall, header, portalSL, portalSR, imagL, imagR] = sizes;
 	const rowY = header.height + gap;
 	// Stage left is the audience's right.
 	const row = [imagL, portalSR, wall, portalSL, imagR];
@@ -100,7 +108,6 @@ function arrange(sizes: Size[], gap: number): Rect[] {
 		x += s.width + gap;
 	}
 	const wallCx = xs[2] + wall.width / 2;
-	const rowBottom = rowY + Math.max(...row.map((s) => s.height));
 	const rects: Rect[] = [
 		{ x: xs[2], y: rowY, ...wall },
 		{ x: wallCx - header.width / 2, y: 0, ...header },
@@ -108,7 +115,6 @@ function arrange(sizes: Size[], gap: number): Rect[] {
 		{ x: xs[1], y: rowY, ...portalSR },
 		{ x: xs[0], y: rowY, ...imagL },
 		{ x: xs[4], y: rowY, ...imagR },
-		{ x: wallCx - conf.width / 2, y: rowBottom + gap, ...conf },
 	];
 	const minX = Math.min(...rects.map((r) => r.x));
 	return rects.map((r) => ({ ...r, x: Math.round(r.x - minX), y: Math.round(r.y) }));
@@ -144,12 +150,18 @@ const LEFT: Rect = { x: 36, y: 110, width: 400, height: 440 };
 const RIGHT: Rect = { x: 564, y: 110, width: 400, height: 440 };
 const PAPER: Rect = { x: 180, y: 22, width: 640, height: 596 };
 const SLOT: Rect = { x: 204, y: 256, width: 592, height: 268 };
+/** Where the wall sits, on its own, while it is being built. */
+const BUILD: Rect = { x: 110, y: 120, width: 780, height: 420 };
 
 const base = demoProject();
 
-function build(density: number, allowRotation: boolean): Model {
-	const project: Project = { ...base, settings: { ...base.settings, density } };
-	const { screens, settings } = project;
+/** The wall the first step builds: the demo show's upstage wall. */
+const WALL = 0;
+
+function build(density: number, allowRotation: boolean, removed: TilePos[]): Model {
+	const screens = base.screens.map((s, i) => (i === WALL && s.kind === 'led' ? withRemoved(s, removed) : s));
+	const project: Project = { ...base, screens, settings: { ...base.settings, density } };
+	const { settings } = project;
 
 	const mm = screens.map(sizeMm);
 	const native = screens.map(nativeRes);
@@ -183,7 +195,25 @@ function build(density: number, allowRotation: boolean): Model {
 	const onPaper = fit(packed, layout.size, SLOT);
 
 	const none = '';
+	const wall = screens[WALL];
+	const wallTiles = wall.kind === 'led' ? { total: wall.cols * wall.rows, left: tileCount(wall), grid: `${wall.cols} × ${wall.rows}` } : { total: 1, left: 1, grid: '' };
+	const gone = wallTiles.total - wallTiles.left;
+	const alone = fit([{ x: 0, y: 0, ...mm[WALL] }], mm[WALL], BUILD);
+	const buildNote = `${wallTiles.left} of ${wallTiles.total} tiles · ${meters(mm[WALL])} · ${px(native[WALL])} px`;
 	const scenes: Scene[] = [
+		{
+			boxes: physical.boxes.map((b, i) => (i === WALL ? alone.boxes[0] : b)),
+			frame: alone.frame,
+			subs: screens.map(() => none),
+			frameAlpha: 0,
+			frameLabel: `${wallTiles.grid} TILES  ${meters(mm[WALL])}  ${px(native[WALL])} PX`,
+			frameLabelAlpha: 1,
+			alphas: screens.map((_, i) => (i === WALL ? 1 : 0)),
+			nameAlpha: 0,
+			ghostAlpha: 0,
+			paperAlpha: 0,
+			caption: `${wall.name}: ${wallTiles.left} of ${wallTiles.total} tiles in place${gone ? `, ${gone} removed` : ''}`,
+		},
 		{ ...physical, subs: mm.map(meters), frameAlpha: 0, frameLabel: none, ghostAlpha: 0, paperAlpha: 0, caption: 'Physical size: the stage as it is built' },
 		{ ...natives, subs: native.map(px), frameAlpha: 0, frameLabel: none, ghostAlpha: 0, paperAlpha: 0, caption: 'Native resolution: every pixel drawn the same size' },
 		{ ...designed, subs: design.map(px), frameAlpha: 0, frameLabel: none, ghostAlpha: 0, paperAlpha: 0, caption: `Design resolution at ${density} px/in` },
@@ -194,7 +224,8 @@ function build(density: number, allowRotation: boolean): Model {
 	];
 
 	const details = screens.map((s, i) => {
-		const kind = s.kind === 'led' ? `LED, ${s.cols} × ${s.rows} tiles` : KIND_LABEL[s.kind];
+		const out = removedTiles(s).length;
+		const kind = s.kind === 'led' ? `LED, ${s.cols} × ${s.rows} tiles${out ? ` (${out} removed)` : ''}` : KIND_LABEL[s.kind];
 		const pct = Math.round(scaleFactor(s, design[i]) * 100);
 		return `${s.name} · ${kind} · ${meters(mm[i])} · native ${px(native[i])} · pitch ${pitchMm(s).toFixed(1)} mm · design ${px(design[i])} (${pct}% of native)`;
 	});
@@ -240,6 +271,8 @@ function build(density: number, allowRotation: boolean): Model {
 		scenes,
 		ghosts: mapLeft.boxes,
 		ghostFrame: mapLeft.frame,
+		designLabel: `DESIGN RASTER  ${px(rasterPx)}`,
+		buildNote,
 		details,
 		paper,
 		densityNote: `${density} px/in: ${screens[0].name} is ${px(design[0])}, ${Math.round(scaleFactor(screens[0], design[0]) * 100)}% of its native ${px(native[0])}.`,
@@ -258,10 +291,17 @@ function start(root: HTMLElement) {
 	const densityOut = root.querySelector<HTMLElement>('[data-density-out]')!;
 	const rotateInput = root.querySelector<HTMLInputElement>('[data-rotate]')!;
 	const deliveryOut = root.querySelector<HTMLElement>('[data-delivery-out]')!;
+	const buildOut = root.querySelector<HTMLElement>('[data-build-out]')!;
+	const replay = root.querySelector<HTMLButtonElement>('[data-replay]')!;
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const narrow = matchMedia('(max-width: 900px)');
 
-	let model = build(Number(densityInput.value), rotateInput.checked);
+	// Tiles missing from the wall, as tile indexes in reading order. Starts as the demo show has it; the reader can change it.
+	const wallCols = base.screens[WALL].kind === 'led' ? base.screens[WALL].cols : 1;
+	const removed = new Set(removedTiles(base.screens[WALL]).map((t) => t.row * wallCols + t.col));
+	const removedList = (): TilePos[] => [...removed].map((i) => ({ col: i % wallCols, row: Math.floor(i / wallCols) }));
+
+	let model = build(Number(densityInput.value), rotateInput.checked, removedList());
 	let hovered = -1;
 	let caption = '';
 
@@ -290,6 +330,18 @@ function start(root: HTMLElement) {
 		let d = '';
 		for (let c = 1; c < cols; c++) d += `M${c / cols} 0V1`;
 		for (let r = 1; r < rows; r++) d += `M0 ${r / rows}H1`;
+		// The wall can be taken apart: one cover per tile, shown where a tile is missing.
+		const holes: SVGRectElement[] = [];
+		if (i === WALL) {
+			for (let r = 0; r < rows; r++) {
+				for (let c = 0; c < cols; c++) {
+					const hole = el('rect', { x: c / cols, y: r / rows, width: 1 / cols, height: 1 / rows, class: 'hole' }, body);
+					const index = holes.length;
+					hole.addEventListener('click', () => toggleTile(index));
+					holes.push(hole);
+				}
+			}
+		}
 		const grid = el('path', { d, class: 'tiles' }, body);
 		const label = el('g', { class: 'label' }, g);
 		const name = el('text', { class: 'name' }, label);
@@ -309,7 +361,7 @@ function start(root: HTMLElement) {
 		g.addEventListener('pointerleave', leave);
 		g.addEventListener('focus', enter);
 		g.addEventListener('blur', leave);
-		return { g, body, grid, label, name, sub, ghost, link, cols, rows };
+		return { g, body, grid, label, name, sub, ghost, link, cols, rows, holes };
 	});
 
 	function rectAttrs(r: Rect) {
@@ -327,6 +379,60 @@ function start(root: HTMLElement) {
 		readout.classList.toggle('detail', hovered >= 0);
 	}
 
+	// ---- building the wall
+	// built: the tiles have gone up. cut: the removed ones have then been taken out.
+	let built = reduced.matches;
+	let cut = reduced.matches;
+	let played = reduced.matches;
+	let editing = false;
+	let timer = 0;
+	const holes = parts[WALL].holes;
+
+	function applyTiles(stagger = false) {
+		holes.forEach((hole, i) => {
+			// Tiles go up row by row from the floor, as a wall is hung.
+			const row = Math.floor(i / wallCols);
+			const order = (parts[WALL].rows - 1 - row) * wallCols + (i % wallCols);
+			hole.style.transitionDelay = stagger ? `${order * 5}ms` : '0ms';
+			hole.classList.toggle('show', !built || (cut && removed.has(i)));
+		});
+	}
+
+	function finishBuild() {
+		clearTimeout(timer);
+		built = cut = played = true;
+		applyTiles();
+	}
+
+	function playBuild() {
+		if (reduced.matches) return finishBuild();
+		clearTimeout(timer);
+		played = true;
+		built = cut = false;
+		svg.classList.add('no-anim');
+		applyTiles();
+		// Let the empty wall paint before the tiles start going up.
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				svg.classList.remove('no-anim');
+				built = true;
+				applyTiles(true);
+				timer = window.setTimeout(() => {
+					cut = true;
+					applyTiles();
+				}, holes.length * 5 + 700);
+			}),
+		);
+	}
+
+	function toggleTile(index: number) {
+		if (!editing) return;
+		finishBuild();
+		if (removed.has(index)) removed.delete(index);
+		else removed.add(index);
+		rebuild();
+	}
+
 	/** Everything that depends on the model but not on scroll position. */
 	function applyModel() {
 		paperText.replaceChildren();
@@ -338,10 +444,12 @@ function start(root: HTMLElement) {
 		setRect(ghostFrame, model.ghostFrame);
 		ghostLabel.setAttribute('x', String(model.ghostFrame.x));
 		ghostLabel.setAttribute('y', String(model.ghostFrame.y - 9));
-		ghostLabel.textContent = model.scenes[3].frameLabel;
+		ghostLabel.textContent = model.designLabel;
 		parts.forEach((p, i) => p.g.setAttribute('aria-label', model.details[i]));
 		densityOut.textContent = model.densityNote;
 		deliveryOut.textContent = model.deliveryNote;
+		buildOut.textContent = model.buildNote;
+		applyTiles();
 	}
 
 	/** Position along the steps: 0 at the first step, 1 at the second, fractions between. */
@@ -351,6 +459,7 @@ function start(root: HTMLElement) {
 			const r = s.getBoundingClientRect();
 			return r.top + r.height / 2;
 		});
+		lead = centers[0] - mid;
 		if (mid <= centers[0]) return 0;
 		for (let i = 0; i < centers.length - 1; i++) {
 			if (mid <= centers[i + 1]) return i + (mid - centers[i]) / (centers[i + 1] - centers[i]);
@@ -358,8 +467,13 @@ function start(root: HTMLElement) {
 		return centers.length - 1;
 	}
 
+	let lead = Infinity;
+
 	function render() {
 		const t = position();
+		// The wall goes up as the first step arrives, and is simply complete for anyone who is already past it.
+		if (!played && t > 0.3) finishBuild();
+		else if (!played && lead < innerHeight * 0.3) playBuild();
 		const last = model.scenes.length - 1;
 		const i = Math.min(Math.floor(t), last);
 		const f = t - i;
@@ -380,6 +494,9 @@ function start(root: HTMLElement) {
 			p.body.setAttribute('transform', `scale(${box.w.toFixed(3)} ${box.h.toFixed(3)}) translate(-0.5 -0.5)`);
 			const cell = Math.min(box.w / p.cols, box.h / p.rows);
 			p.grid.setAttribute('opacity', clamp((cell - 3) / 5).toFixed(2));
+			const alpha = lerp(A.alphas?.[n] ?? 1, B.alphas?.[n] ?? 1, e);
+			p.g.setAttribute('opacity', alpha.toFixed(2));
+			p.g.style.pointerEvents = alpha < 0.5 ? 'none' : '';
 
 			// Label: along the long side, like the app's test patterns; hidden when it cannot fit.
 			const tall = box.h > box.w * 1.5;
@@ -392,7 +509,7 @@ function start(root: HTMLElement) {
 			const subText = near.subs[n];
 			const showSub = size > 0 && subText !== '' && short >= size + subSize * 1.9 && subText.length * subSize * 0.62 <= long - 8;
 			p.label.setAttribute('transform', tall ? 'rotate(-90)' : '');
-			p.label.setAttribute('opacity', size ? '1' : '0');
+			p.label.setAttribute('opacity', size ? lerp(A.nameAlpha ?? 1, B.nameAlpha ?? 1, e).toFixed(2) : '0');
 			p.name.setAttribute('font-size', size.toFixed(2));
 			p.name.setAttribute('y', (showSub ? -subSize * 0.3 : size * 0.35).toFixed(2));
 			p.sub.textContent = subText;
@@ -423,7 +540,7 @@ function start(root: HTMLElement) {
 		ghostLabel.setAttribute('y', (model.ghostFrame.y - 6 * u).toFixed(2));
 		ghostLabel.setAttribute('font-size', (10.5 * u).toFixed(2));
 		frameLabel.textContent = near.frameLabel;
-		frameLabel.setAttribute('opacity', (near.frameAlpha * textAlpha).toFixed(2));
+		frameLabel.setAttribute('opacity', ((near.frameLabelAlpha ?? near.frameAlpha) * textAlpha).toFixed(2));
 		ghostLayer.setAttribute('opacity', lerp(A.ghostAlpha, B.ghostAlpha, e).toFixed(2));
 		paperLayer.setAttribute('opacity', lerp(A.paperAlpha, B.paperAlpha, e).toFixed(2));
 
@@ -431,6 +548,9 @@ function start(root: HTMLElement) {
 		if (hovered < 0) showReadout();
 
 		const active = Math.min(Math.round(t), last);
+		// Tiles can be clicked in and out only while the wall is on its own.
+		editing = t < 0.2;
+		svg.classList.toggle('editing', editing);
 		steps.forEach((s, n) => s.classList.toggle('active', n === active));
 		dots.forEach((d, n) => {
 			d.classList.toggle('active', n === active);
@@ -451,13 +571,14 @@ function start(root: HTMLElement) {
 	};
 
 	const rebuild = () => {
-		model = build(Number(densityInput.value), rotateInput.checked);
+		model = build(Number(densityInput.value), rotateInput.checked, removedList());
 		applyModel();
 		render();
 	};
 
 	densityInput.addEventListener('input', rebuild);
 	rotateInput.addEventListener('change', rebuild);
+	replay.addEventListener('click', playBuild);
 	dots.forEach((d, n) => d.addEventListener('click', () => steps[n].scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' })));
 	addEventListener('scroll', schedule, { passive: true });
 	addEventListener('resize', schedule);

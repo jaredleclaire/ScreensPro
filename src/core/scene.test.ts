@@ -8,10 +8,10 @@ const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCl
 describe('3D scene', () => {
   it('converts placed screens to meters and counts the rest', () => {
     const p = demoProject();
-    delete p.screens[6].placement;
+    delete p.screens[5].placement;
     const { scene, unplaced } = sceneFor(p.screens);
     expect(unplaced).toBe(1);
-    expect(scene.screens).toHaveLength(6);
+    expect(scene.screens).toHaveLength(5);
     expect(scene.screens[0]).toMatchObject({ name: 'Upstage wall', w: 12, h: 5, x: 0, y: 1, z: 0, ry: 0 });
   });
 

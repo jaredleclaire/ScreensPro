@@ -344,6 +344,9 @@ svg.stage {
 	min-width: 0;
 	accent-color: var(--accent);
 }
+.control .btn {
+	margin-left: auto;
+}
 .control.check {
 	cursor: pointer;
 }
@@ -377,6 +380,27 @@ svg.stage text {
 	stroke: rgba(0, 0, 0, 0.3);
 	stroke-width: 1;
 	vector-effect: non-scaling-stroke;
+}
+/* A missing tile: the stage showing through the wall. */
+.screen .hole {
+	fill: #090a0d;
+	opacity: 0;
+	transition: opacity 0.22s;
+}
+.screen .hole.show {
+	opacity: 1;
+}
+svg.stage.no-anim .hole {
+	transition: none;
+}
+svg.stage.editing .hole {
+	cursor: pointer;
+}
+svg.stage.editing .hole:hover {
+	opacity: 0.45;
+}
+svg.stage.editing .hole.show:hover {
+	opacity: 0.7;
 }
 .screen.hot .face,
 .screen:focus-visible .face {
@@ -450,6 +474,64 @@ svg.stage text {
 	font-size: clamp(30px, 3.6vw, 48px);
 	line-height: 1.08;
 	letter-spacing: -0.025em;
+}
+.view3d {
+	display: grid;
+	grid-template-columns: minmax(270px, 380px) minmax(0, 1.9fr);
+	gap: clamp(24px, 4vw, 64px);
+	align-items: center;
+}
+.view3d h2 {
+	margin-bottom: 20px;
+}
+.view3d .text-link {
+	display: inline-block;
+	margin-top: 12px;
+}
+.view3d-stage .hint {
+	margin-top: 10px;
+}
+/* The app's viewer, as it appears on a spec sheet. */
+.viewer {
+	position: relative;
+	min-height: 120px;
+}
+.viewer canvas {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	cursor: grab;
+	touch-action: none;
+}
+.viewer canvas:active {
+	cursor: grabbing;
+}
+.viewer-note {
+	margin: 6px 0 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+.viewer-ui {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	display: flex;
+	gap: 4px;
+}
+.viewer-ui button {
+	min-width: 28px;
+	padding: 3px 9px;
+	border: 1px solid #d5d9e0;
+	border-radius: 6px;
+	background: #ffffff;
+	color: #171a21;
+	font: 13px var(--sans);
+	cursor: pointer;
+}
+.viewer-ui button:hover {
+	background: #eceef2;
 }
 .glossary {
 	display: grid;
@@ -530,6 +612,9 @@ svg.stage text {
 	.scrolly {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0;
+	}
+	.view3d {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.stage-col {
 		order: 1;

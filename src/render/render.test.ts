@@ -55,15 +55,15 @@ describe('pattern helpers', () => {
 describe('jobs', () => {
   it('lists native, design and delivery images with mattes', () => {
     const jobs = buildJobs(project(), options);
-    expect(jobs.filter((j) => j.kind === 'native' && !j.matte)).toHaveLength(7);
-    expect(jobs.filter((j) => j.kind === 'native' && j.matte)).toHaveLength(7);
+    expect(jobs.filter((j) => j.kind === 'native' && !j.matte)).toHaveLength(6);
+    expect(jobs.filter((j) => j.kind === 'native' && j.matte)).toHaveLength(6);
     expect(jobs[1].fileName).toBe('upstage-wall_native_matte_4608x1920_v03.png');
     // Each screen again at its own design resolution.
     const scaled = jobs.filter((j) => j.kind === 'screen-design');
-    expect(scaled.map((j) => j.matte)).toEqual(Array.from({ length: 14 }, (_, i) => i % 2 === 1));
+    expect(scaled.map((j) => j.matte)).toEqual(Array.from({ length: 12 }, (_, i) => i % 2 === 1));
     expect(scaled[0].fileName).toBe('upstage-wall_design_1890x788_v03.png');
     expect(scaled[1].fileName).toBe('upstage-wall_design_matte_1890x788_v03.png');
-    expect(jobs.filter((j) => j.kind === 'design').map((j) => j.fileName)).toEqual(['main-design_design_6906x944_v03.png', 'main-design_design_matte_6906x944_v03.png']);
+    expect(jobs.filter((j) => j.kind === 'design').map((j) => j.fileName)).toEqual(['main-design_design_6646x944_v03.png', 'main-design_design_matte_6646x944_v03.png']);
     expect(jobs.filter((j) => j.kind === 'delivery').map((j) => j.matte)).toEqual([false, true]);
     expect(jobs[0].fileName).toBe('upstage-wall_native_4608x1920_v03.png');
     expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);

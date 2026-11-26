@@ -26,7 +26,7 @@ Example at 4 px/in:
 |---|---|---|---|
 | Upstage wall (2.6 mm LED) | 12.00 × 5.00 m | 4608 × 1920 | 1890 × 788 |
 | Header (3.9 mm LED) | 16.00 × 1.00 m | 4096 × 256 | 2520 × 158 |
-| IMAG (projection) | 6.10 × 3.43 m | 1920 × 1080 | 960 × 540 |
+| IMAG (projection) | 6.10 × 3.43 m | 3840 × 2160 | 960 × 540 |
 
 ## Where the density comes from
 

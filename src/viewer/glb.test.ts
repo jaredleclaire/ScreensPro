@@ -46,6 +46,6 @@ describe('GLB reader', () => {
     const p = demoProject();
     const model = { name: 'set.glb', data: 'AAAA', meshes: 1, triangles: 1, textures: 0 };
     expect(sceneFor(p.screens, model)).toEqual({ scene: { screens: [], model: 'AAAA' }, unplaced: 0 });
-    expect(sceneFor(p.screens, { ...model, data: '' }).scene.screens).toHaveLength(7);
+    expect(sceneFor(p.screens, { ...model, data: '' }).scene.screens).toHaveLength(6);
   });
 });

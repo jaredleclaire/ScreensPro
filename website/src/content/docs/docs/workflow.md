@@ -11,7 +11,7 @@ Start with what is physically there. Each [screen](/docs/concepts/screens/) has 
 
 ## 2. The problem with native pixels
 
-Screens do not agree on how big a pixel is. In the demo show, a 75-inch confidence monitor (3840 × 2160) has nearly as many pixels as a 12 m LED wall (4608 × 1920). If content were designed across native pixels, an object that looks right on one screen would be the wrong size on the next.
+Screens do not agree on how big a pixel is. In the demo show, a 6 m IMAG projection screen (3840 × 2160) has nearly as many pixels across as the 12 m LED wall (4608 × 1920), and the 16 m header (4096 wide) has fewer than the wall beneath it. If content were designed across native pixels, an object that looks right on one screen would be the wrong size on the next.
 
 ## 3. Scale modes
 
