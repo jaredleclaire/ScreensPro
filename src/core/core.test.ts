@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { demoProject, duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
 import { describeScale, designSize, resolveScale, roundToEven, scaleFactor } from './scale';
-import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm } from './screen';
+import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm, removedRects, tileCount, totalPixels, withRemoved } from './screen';
+import { sceneFor } from './scene';
 import type { FixedScreen, LedScreen, ScaleContext } from './types';
 import { convert } from './units';
 
@@ -128,5 +129,56 @@ describe('project', () => {
     const copy = duplicateScreen(wall, [wall, { ...wall, name: 'Wall 2' }]);
     expect(copy.name).toBe('Wall 3');
     expect(copy.id).not.toBe(wall.id);
+  });
+});
+
+describe('removed tiles', () => {
+  const wall = () => demoProject().screens[0] as LedScreen; // 24 × 10 tiles of 192 px
+  it('keeps only tiles inside the grid, once each, in reading order', () => {
+    const s = withRemoved(wall(), [{ col: 5, row: 2 }, { col: 0, row: 0 }, { col: 5, row: 2 }, { col: 24, row: 0 }, { col: 1, row: -1 }]);
+    expect(s.removed).toEqual([{ col: 0, row: 0 }, { col: 5, row: 2 }]);
+    expect(tileCount(s)).toBe(238);
+  });
+  it('drops the field when nothing is removed', () => {
+    expect('removed' in withRemoved(withRemoved(wall(), [{ col: 0, row: 0 }]), [])).toBe(false);
+  });
+  it('leaves resolution and size alone but counts fewer pixels', () => {
+    const s = withRemoved(wall(), [{ col: 0, row: 0 }, { col: 1, row: 0 }]);
+    expect(nativeRes(s)).toEqual(nativeRes(wall()));
+    expect(totalPixels(s)).toBe(totalPixels(wall()) - 2 * 192 * 192);
+  });
+  it('forgets tiles outside a grid that was made smaller', () => {
+    const s = withRemoved(wall(), [{ col: 23, row: 9 }, { col: 2, row: 1 }]);
+    expect(withRemoved({ ...s, cols: 20 }, s.removed ?? []).removed).toEqual([{ col: 2, row: 1 }]);
+  });
+  it('flags a wall with every tile removed', () => {
+    const s = withRemoved({ ...wall(), cols: 1, rows: 1 }, [{ col: 0, row: 0 }]);
+    expect(screenIssues(s)).toContain('Every tile is removed');
+  });
+  it('survives saving and opening', () => {
+    const p = demoProject();
+    p.screens[0] = withRemoved(wall(), [{ col: 3, row: 4 }]);
+    expect((parseProject(serializeProject(p)).screens[0] as LedScreen).removed).toEqual([{ col: 3, row: 4 }]);
+  });
+});
+
+describe('removed tiles in a drawing', () => {
+  const s = withRemoved({ ...(demoProject().screens[0] as LedScreen), cols: 4, rows: 2 }, [{ col: 0, row: 0 }, { col: 3, row: 1 }]);
+  it('scales tiles into the rectangle the screen is drawn in', () => {
+    expect(removedRects(s, { x: 10, y: 20, width: 400, height: 100 })).toEqual([
+      { x: 10, y: 20, width: 100, height: 50 },
+      { x: 310, y: 70, width: 100, height: 50 },
+    ]);
+  });
+  it('turns them with a screen rotated 90 degrees clockwise', () => {
+    // Drawn 100 wide by 400 tall: the screen's top-left tile lands top-right, its bottom-right tile bottom-left.
+    expect(removedRects(s, { x: 0, y: 0, width: 100, height: 400 }, true)).toEqual([
+      { x: 50, y: 0, width: 50, height: 100 },
+      { x: 0, y: 300, width: 50, height: 100 },
+    ]);
+  });
+  it('passes holes to the 3D scene as fractions of the face', () => {
+    expect(sceneFor([s]).scene.screens[0].holes).toEqual([{ x: 0, y: 0, w: 0.25, h: 0.5 }, { x: 0.75, y: 0.5, w: 0.25, h: 0.5 }]);
+    expect('holes' in sceneFor([demoProject().screens[0]]).scene.screens[0]).toBe(false);
   });
 });

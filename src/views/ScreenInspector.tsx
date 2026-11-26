@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { duplicateScreen } from '../core/project';
 import { ORIGIN } from '../core/scene';
-import { formatAspect, KIND_LABEL, TILE_PRESETS, sizeFromDiagonal } from '../core/screen';
+import { formatAspect, KIND_LABEL, removedTiles, TILE_PRESETS, sizeFromDiagonal, tileCount, withRemoved } from '../core/screen';
 import type { FixedScreen, LedScreen, Placement, Screen } from '../core/types';
 import { fromMm, MM_PER_UNIT, toMm, type Unit } from '../core/units';
 import { useStore } from '../state/store';
 import { Field, NumberInput, TextInput } from '../ui/fields';
 import { fmtInt, fmtPercent, fmtRes, fmtSize, type Row } from './rows';
 import { ScaleFields } from './ScaleFields';
+import { TileMap } from './TileMap';
 
 interface Props {
   row: Row;
@@ -68,9 +69,18 @@ export function ScreenInspector({ row, onSelect }: Props) {
           </dd>
           <dt>Pixels</dt>
           <dd>{fmtInt(row.pixels)}</dd>
+          {s.kind === 'led' && (
+            <>
+              <dt>Tiles</dt>
+              <dd>
+                {fmtInt(tileCount(s))}
+                {removedTiles(s).length > 0 && <span className="muted"> · {removedTiles(s).length} removed</span>}
+              </dd>
+            </>
+          )}
         </dl>
 
-        {s.kind === 'led' ? <LedFields screen={s} update={update} /> : <FixedFields screen={s} unit={unit} update={update} />}
+        {s.kind === 'led' ? <LedFields screen={s} update={update} replace={(screen) => dispatch({ type: 'replaceScreen', screen })} /> : <FixedFields screen={s} unit={unit} update={update} />}
 
         <fieldset>
           <legend>Scaling</legend>
@@ -121,10 +131,12 @@ export function ScreenInspector({ row, onSelect }: Props) {
   );
 }
 
-function LedFields({ screen, update }: { screen: LedScreen; update: (patch: Partial<LedScreen>) => void }) {
+function LedFields({ screen, update, replace }: { screen: LedScreen; update: (patch: Partial<LedScreen>) => void; replace: (screen: LedScreen) => void }) {
   const t = screen.tile;
   const preset = TILE_PRESETS.find((p) => p.pxW === t.pxW && p.pxH === t.pxH && p.mmW === t.mmW && p.mmH === t.mmH);
   const setTile = (patch: Partial<LedScreen['tile']>) => update({ tile: { ...t, name: 'Custom', ...patch } });
+  // Removed tiles that fall outside a smaller grid are forgotten, so growing it again brings back whole rows.
+  const setGrid = (patch: { cols?: number; rows?: number }) => replace(withRemoved({ ...screen, ...patch }, screen.removed ?? []));
   return (
     <fieldset>
       <legend>LED tiles</legend>
@@ -160,12 +172,13 @@ function LedFields({ screen, update }: { screen: LedScreen; update: (patch: Part
       </div>
       <div className="pair">
         <Field label="Columns">
-          <NumberInput value={screen.cols} integer min={1} onCommit={(cols) => update({ cols })} />
+          <NumberInput value={screen.cols} integer min={1} onCommit={(cols) => setGrid({ cols })} />
         </Field>
         <Field label="Rows">
-          <NumberInput value={screen.rows} integer min={1} onCommit={(rows) => update({ rows })} />
+          <NumberInput value={screen.rows} integer min={1} onCommit={(rows) => setGrid({ rows })} />
         </Field>
       </div>
+      {Number.isInteger(screen.cols) && Number.isInteger(screen.rows) && screen.cols >= 1 && screen.rows >= 1 && <TileMap screen={screen} onChange={replace} />}
     </fieldset>
   );
 }

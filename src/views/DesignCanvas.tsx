@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 import { snapMove, type Placed, type Positions } from '../core/design';
 import type { Size } from '../core/types';
 import { coordText, OriginMark } from './OriginMark';
+import { TileGaps } from './TileGaps';
 
 interface Props {
   /** Changes when a different raster is shown, which re-fits the view. */
@@ -183,6 +184,7 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
             return (
               <g key={r.id} data-id={r.id} className={`entry${selected ? ' selected' : ''}${flagged.has(r.id) ? ' flagged' : ''}`}>
                 <rect x={p.x} y={p.y} width={r.width} height={r.height} fill={r.screen.color} fillOpacity={0.3} stroke={r.screen.color} vectorEffect="non-scaling-stroke" />
+                <TileGaps screen={r.screen} rect={{ x: p.x, y: p.y, width: r.width, height: r.height }} fill="var(--surface)" />
                 {h >= 22 && (
                   <text x={p.x + pad} y={p.y + pad + font * 0.85} fontSize={font} className="entry-name">
                     {inline ? `${r.screen.name}  ${coord}` : clip(r.screen.name)}

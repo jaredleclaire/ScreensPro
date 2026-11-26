@@ -37,7 +37,9 @@ describe('pattern helpers', () => {
 describe('jobs', () => {
   it('lists native, design and delivery images with mattes', () => {
     const jobs = buildJobs(project(), options);
-    expect(jobs.filter((j) => j.kind === 'native')).toHaveLength(7);
+    expect(jobs.filter((j) => j.kind === 'native' && !j.matte)).toHaveLength(7);
+    expect(jobs.filter((j) => j.kind === 'native' && j.matte)).toHaveLength(7);
+    expect(jobs[1].fileName).toBe('upstage-wall_native_matte_4608x1920_v03.png');
     expect(jobs.filter((j) => j.kind === 'design').map((j) => j.fileName)).toEqual(['main-design_design_6906x944_v03.png', 'main-design_design_matte_6906x944_v03.png']);
     expect(jobs.filter((j) => j.kind === 'delivery').map((j) => j.matte)).toEqual([false, true]);
     expect(jobs[0].fileName).toBe('upstage-wall_native_4608x1920_v03.png');

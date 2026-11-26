@@ -1,5 +1,5 @@
 import type { ViewerScene } from '../viewer/viewer';
-import { sizeMm } from './screen';
+import { removedTiles, sizeMm } from './screen';
 import type { Placement, Screen, SetModel } from './types';
 
 export const ORIGIN: Placement = { x: 0, y: 0, z: 0, rotX: 0, rotY: 0, rotZ: 0 };
@@ -27,7 +27,11 @@ export function sceneFor(screens: Screen[], model: SetModel | null = null): { sc
       screens: placed.map((s) => {
         const p = s.placement!;
         const size = sizeMm(s);
-        return { name: s.name, color: s.color, w: size.width / 1000, h: size.height / 1000, x: p.x / 1000, y: p.y / 1000, z: p.z / 1000, rx: p.rotX, ry: p.rotY, rz: p.rotZ };
+        const holes = s.kind === 'led' ? removedTiles(s).map((t) => ({ x: t.col / s.cols, y: t.row / s.rows, w: 1 / s.cols, h: 1 / s.rows })) : [];
+        return {
+          name: s.name, color: s.color, w: size.width / 1000, h: size.height / 1000, x: p.x / 1000, y: p.y / 1000, z: p.z / 1000, rx: p.rotX, ry: p.rotY, rz: p.rotZ,
+          ...(holes.length ? { holes } : {}),
+        };
       }),
     },
   };

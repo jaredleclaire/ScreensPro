@@ -43,7 +43,11 @@ varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
 void main() {
-  if (uBackFlat > 0.5 && !gl_FrontFacing) { gl_FragColor = uBack; return; }
+  if (uBackFlat > 0.5 && !gl_FrontFacing) {
+    if (uUseTex > 0.5 && texture2D(uTex, vUv).a < uCutoff) discard;
+    gl_FragColor = uBack;
+    return;
+  }
   vec4 c = uBase;
   if (uUseTex > 0.5) c *= texture2D(uTex, vUv);
   if (c.a < uCutoff) discard;
@@ -143,7 +147,10 @@ function hexToRgb(hex) {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-/** The face of a screen: its color, an outline and its name, turned to run up tall screens. */
+/**
+ * The face of a screen: its color, an outline and its name, turned to run up tall screens.
+ * Removed tiles are left transparent, which the shader cuts out of both sides.
+ */
 function faceCanvas(s) {
   const long = 512;
   const w = s.w >= s.h ? long : Math.max(16, Math.round((long * s.w) / s.h));
@@ -170,6 +177,12 @@ function faceCanvas(s) {
   g.translate(w / 2, h / 2);
   if (tall) g.rotate(-Math.PI / 2);
   g.fillText(s.name, 0, 0);
+  if (s.holes && s.holes.length) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // Outline every hole, then clear them all, so the outline is left only around the outside of a group.
+    for (const k of s.holes) g.strokeRect(k.x * w, k.y * h, k.w * w, k.h * h);
+    for (const k of s.holes) g.clearRect(k.x * w, k.y * h, k.w * w, k.h * h);
+  }
   return c;
 }
 
@@ -593,6 +606,8 @@ export function mountViewer(host, scene) {
     }
     gl.uniform1f(U.uBackFlat, 1);
     gl.uniform4f(U.uBase, 1, 1, 1, 1);
+    // Screens with removed tiles have transparent holes in their face.
+    gl.uniform1f(U.uCutoff, 0.5);
     for (const it of items) {
       attribute(aPos, quad, 3, 20, 0);
       attribute(aUv, quad, 2, 20, 12);

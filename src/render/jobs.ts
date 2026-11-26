@@ -3,7 +3,7 @@ import { placeEntries, rasterSize } from '../core/design';
 import { nativeRes, pitchMm, sizeMm } from '../core/screen';
 import type { Project, Screen } from '../core/types';
 import { fromMm } from '../core/units';
-import { DEFAULT_FONT, drawOrigin, drawScreenPattern, type PatternOptions } from './pattern';
+import { DEFAULT_FONT, drawOrigin, drawScreenMatte, drawScreenPattern, type PatternOptions } from './pattern';
 
 export type JobKind = 'native' | 'design' | 'delivery';
 
@@ -45,11 +45,19 @@ interface Slot {
   caption: string[];
 }
 
+/**
+ * Put black behind everything drawn so far. Done last rather than first because
+ * removed tiles are cut out of a screen after it is drawn.
+ */
+function backBlack(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
 function drawSlots(ctx: CanvasRenderingContext2D, px: number, width: number, height: number, slots: Slot[], o: JobOptions, matte: boolean): void {
-  if (matte || !o.transparent) {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, width, height);
-  }
   for (const s of slots) {
     ctx.save();
     if (s.rotated) {
@@ -60,10 +68,8 @@ function drawSlots(ctx: CanvasRenderingContext2D, px: number, width: number, hei
     ctx.beginPath();
     ctx.rect(0, 0, s.w, s.h);
     ctx.clip();
-    if (matte) {
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, s.w, s.h);
-    } else drawScreenPattern(ctx, s.screen, s.w, s.h, o.pattern, px, s.caption);
+    if (matte) drawScreenMatte(ctx, s.screen, s.w, s.h);
+    else drawScreenPattern(ctx, s.screen, s.w, s.h, o.pattern, px, s.caption);
     ctx.restore();
 
     if (!matte && o.pattern.coordinates) {
@@ -78,6 +84,7 @@ function drawSlots(ctx: CanvasRenderingContext2D, px: number, width: number, hei
       ctx.restore();
     }
   }
+  if (matte || !o.transparent) backBlack(ctx, width, height);
 }
 
 /** Every image the current project and options call for, in a stable order. */
@@ -101,8 +108,27 @@ export function buildJobs(project: Project, o: JobOptions): PatternJob[] {
         fileName: `${slug(screen.name)}_native_${n.width}x${n.height}_${v}.png`,
         width: n.width,
         height: n.height,
-        draw: (ctx, px) => drawScreenPattern(ctx, screen, n.width, n.height, o.pattern, px, [`${res(n.width, n.height)} native`, physical]),
+        draw: (ctx, px) => {
+          drawScreenPattern(ctx, screen, n.width, n.height, o.pattern, px, [`${res(n.width, n.height)} native`, physical]);
+          if (!o.transparent) backBlack(ctx, n.width, n.height);
+        },
       });
+      // Solid white unless tiles have been removed from the screen.
+      if (o.include.matte)
+        jobs.push({
+          id: `native:${screen.id}:matte`,
+          kind: 'native',
+          matte: true,
+          title: `${screen.name} matte`,
+          detail: res(n.width, n.height),
+          fileName: `${slug(screen.name)}_native_matte_${n.width}x${n.height}_${v}.png`,
+          width: n.width,
+          height: n.height,
+          draw: (ctx) => {
+            drawScreenMatte(ctx, screen, n.width, n.height);
+            backBlack(ctx, n.width, n.height);
+          },
+        });
     }
 
   const raster = (id: string, kind: JobKind, name: string, width: number, height: number, slots: Slot[]) => {

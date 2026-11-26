@@ -1,11 +1,13 @@
 import type { DeliveryLayout, Region } from './delivery';
+import { removedTiles } from './screen';
 import type { Size } from './types';
 
 /**
  * ST maps (UV maps) for moving pictures between a design raster and its
  * delivery. Each pixel of the map says where in the *source* image to sample:
  * red = U (across), green = V (up or down), alpha = 1 inside a screen and 0
- * in the empty space between screens.
+ * in the empty space between screens. Tiles removed from an LED screen count
+ * as empty space: there is nothing there to show a picture.
  */
 
 export type StMapDirection =
@@ -67,14 +69,33 @@ export function stMap(layout: DeliveryLayout, direction: StMapDirection, o: StMa
   const source = toDelivery ? layout.designSize : layout.size;
   const norm = (v: number, n: number) => (o.normalize === 'center' ? v / n : n > 1 ? (v - 0.5) / (n - 1) : 0);
 
+  // Removed tiles of each region's screen, as row * cols + col. Most screens have none.
+  const holes = new Map<Region, Set<number>>();
+  for (const region of layout.regions) {
+    const s = region.screen;
+    const gone = removedTiles(s);
+    if (s.kind === 'led' && gone.length) holes.set(region, new Set(gone.map((t) => t.row * s.cols + t.col)));
+  }
+  /** Whether a point of the design raster inside the region falls on a removed tile. */
+  const removedAt = (region: Region, gone: Set<number>, dx: number, dy: number) => {
+    const s = region.screen;
+    if (s.kind !== 'led') return false;
+    const col = Math.min(s.cols - 1, Math.max(0, Math.floor(((dx - region.src.x) * s.cols) / region.src.width)));
+    const row = Math.min(s.rows - 1, Math.max(0, Math.floor(((dy - region.src.y) * s.rows) / region.src.height)));
+    return gone.has(row * s.cols + col);
+  };
+
   const fillRow = (y: number, [r, g, , a]: Float32Array[]) => {
     for (const region of layout.regions) {
+      const gone = holes.get(region);
       const rect = toDelivery ? region.dst : region.src;
       if (y < rect.y || y >= rect.y + rect.height) continue;
       const x0 = Math.max(0, rect.x);
       const x1 = Math.min(out.width, rect.x + rect.width);
       for (let x = x0; x < x1; x++) {
         const s = mapPoint(region, direction, x + 0.5, y + 0.5);
+        // The region's source rectangle is in the design raster, which is this map's source or its output.
+        if (gone && (toDelivery ? removedAt(region, gone, s.x, s.y) : removedAt(region, gone, x + 0.5, y + 0.5))) continue;
         const v = norm(s.y, source.height);
         r[x] = norm(s.x, source.width);
         g[x] = o.vOrigin === 'bottom' ? 1 - v : v;

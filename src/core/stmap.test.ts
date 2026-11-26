@@ -4,7 +4,7 @@ import { addScreens, newDesignRaster } from './design';
 import { concat, encodeExr, zipFilter } from './exr';
 import { emptyProject } from './project';
 import { DEFAULT_STMAP, mapPoint, stMap, type StMap } from './stmap';
-import type { FixedScreen } from './types';
+import type { FixedScreen, LedScreen } from './types';
 
 const screen = (id: string, mmW: number, mmH: number): FixedScreen => ({
   id, name: id, tags: [], color: '#fff', notes: '', kind: 'projection', pxW: 1920, pxH: 1080, mmW, mmH,
@@ -87,6 +87,37 @@ describe('stMap', () => {
     expect(px[50][0][100]).toBeCloseTo(8.5 / 60, 6);
     expect(px[50][1][100]).toBeCloseTo(4.5 / 30, 6);
     expect(px[49][3][100]).toBe(0);
+  });
+  describe('with tiles removed', () => {
+    // 4 x 2 tiles over the 40 x 20 region: each tile is 10 x 10 design pixels. Top-left tile removed.
+    const led: LedScreen = { id: 'w', name: 'w', tags: [], color: '#fff', notes: '', kind: 'led', tile: { name: 't', pxW: 10, pxH: 10, mmW: 500, mmH: 500 }, cols: 4, rows: 2, removed: [{ col: 0, row: 0 }] };
+    const alpha = (l: DeliveryLayout, direction: 'designToDelivery' | 'deliveryToDesign') => render(stMap(l, direction, DEFAULT_STMAP)).map((rows) => rows[3]);
+
+    it('leaves removed tiles empty in the delivery map', () => {
+      const px = render(stMap({ ...layout, regions: [region({ screen: led })] }, 'designToDelivery', DEFAULT_STMAP));
+      // The tile covers delivery x 8-17, y 4-13.
+      expect(px[4].map((row) => row[8])).toEqual([0, 0, 0, 0]);
+      expect(px[13][3][17]).toBe(0);
+      expect(px[13][3][18]).toBe(1);
+      expect(px[14][3][17]).toBe(1);
+      expect(px.flatMap((rows) => [...rows[3]]).reduce((n, v) => n + v, 0)).toBe(40 * 20 - 100);
+    });
+    it('leaves them empty in the reverse map', () => {
+      const a = alpha({ ...layout, regions: [region({ screen: led })] }, 'deliveryToDesign');
+      expect(a[50][100]).toBe(0);
+      expect(a[59][109]).toBe(0);
+      expect(a[60][109]).toBe(1);
+      expect(a[59][110]).toBe(1);
+    });
+    it('follows a rotated screen', () => {
+      // Placed 20 wide by 40 tall: the screen's top-left tile lands at the region's top-right.
+      const a = alpha({ ...layout, regions: [region({ screen: led, rotated: true, dst: { x: 8, y: 4, width: 20, height: 40 } })] }, 'designToDelivery');
+      expect(a[4][27]).toBe(0);
+      expect(a[13][18]).toBe(0);
+      expect(a[4][17]).toBe(1);
+      expect(a[14][27]).toBe(1);
+      expect(a[4][8]).toBe(1);
+    });
   });
   it('covers every delivery pixel of a real layout exactly once per screen', () => {
     const p = emptyProject();

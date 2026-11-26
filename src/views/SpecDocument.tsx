@@ -10,6 +10,7 @@ import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecRevi
 import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtRes, fmtSize } from './rows';
+import { TileGaps } from './TileGaps';
 
 export type TextBlock = Extract<SpecBlock, { kind: 'text' }>;
 
@@ -456,6 +457,7 @@ function Diagram({ size, items }: { size: Size; items: { n: number; screen: Scre
         return (
           <g key={screen.id}>
             <rect x={rect.x} y={rect.y} width={rect.width} height={rect.height} fill={screen.color} fillOpacity={0.35} stroke={screen.color} vectorEffect="non-scaling-stroke" />
+            <TileGaps screen={screen} rect={rect} rotated={rotated} fill="#f3f4f6" />
             {text && (
               <text x={rect.x + rect.width / 2} y={rect.y + rect.height / 2} fontSize={font} textAnchor="middle" dominantBaseline="central">
                 {text}

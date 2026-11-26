@@ -12,6 +12,7 @@ import { download, fileStem } from '../ui/download';
 import { Field, NumberInput, TextInput } from '../ui/fields';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtMegapixels, fmtPercent } from './rows';
+import { TileGaps } from './TileGaps';
 
 const KINDS: ScreenKind[] = ['led', 'projection', 'monitor'];
 
@@ -335,6 +336,7 @@ function Preview({ layout, name, activeId, onActive }: { layout: DeliveryLayout;
               return (
                 <g key={r.id} className={`entry static${r.id === activeId ? ' selected' : ''}`} onPointerEnter={() => onActive(r.id)} onPointerLeave={() => onActive(null)}>
                   <rect x={x} y={y} width={width} height={height} fill={r.screen.color} fillOpacity={0.3} stroke={r.screen.color} vectorEffect="non-scaling-stroke" />
+                  <TileGaps screen={r.screen} rect={r.dst} rotated={r.rotated} fill="var(--surface)" />
                   {h >= 22 && (
                     <text x={x + pad} y={y + pad + font * 0.85} fontSize={font} className="entry-name">
                       {inline ? `${title}  ${coord}` : clip(title)}

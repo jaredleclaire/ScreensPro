@@ -1,6 +1,6 @@
 import { layoutDelivery } from './delivery';
 import { newId } from './project';
-import { KIND_LABEL, nativeRes, pitchMm, sizeMm } from './screen';
+import { KIND_LABEL, nativeRes, pitchMm, removedTiles, sizeMm } from './screen';
 import { blockPrints, designSections, filledFields, screensInUse } from './spec';
 import type { Project, SnapshotItem, SpecRevision, SpecSheet } from './types';
 import { fmtSize } from './units';
@@ -50,6 +50,7 @@ export function sheetSnapshot(project: Project, sheet: SpecSheet): SnapshotItem[
   const laidOut = deliveries.flatMap((d) => (d.layout ? [{ name: d.delivery.name, layout: d.layout }] : []));
   for (const { screen } of screensInUse(laidOut)) {
     const mm = sizeMm(screen);
+    const gone = removedTiles(screen);
     items.push({
       key: `screen:${screen.id}`,
       where: `Screen ${screen.name}`,
@@ -60,6 +61,8 @@ export function sheetSnapshot(project: Project, sheet: SpecSheet): SnapshotItem[
         // Compared in millimeters, so switching the display unit is not a change.
         { label: 'Physical size', value: fmtSize(mm, project.settings.displayUnit), same: `${mm.width.toFixed(1)}x${mm.height.toFixed(1)}` },
         { label: 'Pitch', value: `${pitchMm(screen).toFixed(2)} mm` },
+        // Listed only when there are some, so sheets saved before tiles could be removed do not all report a change.
+        ...(gone.length ? [{ label: 'Missing tiles', value: `${gone.length} (${gone.map((t) => `${t.col + 1},${t.row + 1}`).join(' · ')})` }] : []),
       ],
     });
   }

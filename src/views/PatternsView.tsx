@@ -93,9 +93,9 @@ export function PatternsView() {
             ))}
             <label className="check">
               <input type="checkbox" checked={options.include.matte} onChange={(e) => setInclude('matte', e.target.checked)} />
-              Mattes for rasters
+              Mattes
             </label>
-            <span className="field-hint">A matte is white where a screen is and black elsewhere.</span>
+            <span className="field-hint">A matte is white where a screen is and black elsewhere. One is made for each screen and each raster.</span>
           </fieldset>
 
           <fieldset>
@@ -195,7 +195,12 @@ function PatternCard({ job, ready, disabled, onSave }: { job: PatternJob; ready:
         <span className="pattern-title">
           <strong>{job.title}</strong> <span className="muted">{job.detail}</span>
         </span>
-        <button type="button" disabled={disabled || big} title={big ? 'Too large for this browser to render' : job.fileName} onClick={onSave}>
+        <button type="button" className="download-btn" disabled={disabled || big} title={big ? 'Too large for this browser to render' : `Download ${job.fileName}`} aria-label={big ? undefined : `Download ${job.title} as PNG`} onClick={onSave}>
+          {!big && (
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />
+            </svg>
+          )}
           {big ? 'Too large' : 'PNG'}
         </button>
       </figcaption>

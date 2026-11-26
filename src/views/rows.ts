@@ -1,5 +1,5 @@
 import { designSize, scaleFactor } from '../core/scale';
-import { KIND_LABEL, nativeRes, pitchMm, ppi, screenIssues, sizeMm } from '../core/screen';
+import { KIND_LABEL, nativeRes, pitchMm, ppi, screenIssues, sizeMm, totalPixels } from '../core/screen';
 import type { ProjectSettings, Screen, Size } from '../core/types';
 export { fmtLen, fmtSize } from '../core/units';
 
@@ -27,7 +27,7 @@ export function buildRow(screen: Screen, settings: ProjectSettings): Row {
     ppi: ppi(screen),
     pitch: pitchMm(screen),
     factor: scaleFactor(screen, design),
-    pixels: native.width * native.height,
+    pixels: totalPixels(screen),
     issues: screenIssues(screen),
   };
 }

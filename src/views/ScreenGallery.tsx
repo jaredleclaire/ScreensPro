@@ -1,4 +1,4 @@
-import { formatAspect, KIND_LABEL } from '../core/screen';
+import { formatAspect, KIND_LABEL, removedTiles } from '../core/screen';
 import type { Unit } from '../core/units';
 import { fmtRes, fmtSize, type Row, type Section } from './rows';
 
@@ -58,6 +58,10 @@ function Card({ row, unit, pxPerMm, selected, onSelect }: { row: Row; unit: Unit
       <svg viewBox={`0 0 ${BOX_W} ${BOX_H}`} className="card-art" role="img" aria-label={`${s.name}, ${fmtSize(row.mm, unit)}`}>
         <rect x={x} y={y} width={w} height={h} fill={s.color} fillOpacity={0.28} stroke={s.color} strokeWidth={1.5} />
         {seams.length > 0 && <path d={seams.join('')} stroke={s.color} strokeOpacity={0.45} strokeWidth={0.5} fill="none" />}
+        {s.kind === 'led' &&
+          removedTiles(s).map((t) => (
+            <rect key={`${t.col},${t.row}`} className="card-gap" x={x + (w * t.col) / s.cols} y={y + (h * t.row) / s.rows} width={w / s.cols} height={h / s.rows} />
+          ))}
       </svg>
       <span className="card-title">
         {s.name || 'Unnamed'}

@@ -48,12 +48,23 @@ interface ScreenBase {
   scale?: ScaleSpec;
 }
 
+/** One tile of an LED wall, counted from zero at the top-left as the audience sees it. */
+export interface TilePos {
+  col: number;
+  row: number;
+}
+
 /** LED wall: resolution and physical size are derived from tile spec x tile count. */
 export interface LedScreen extends ScreenBase {
   kind: 'led';
   tile: LedTile;
   cols: number;
   rows: number;
+  /**
+   * Tiles left out of the wall, for doorways, steps and shaped walls. Resolution and
+   * physical size still describe the full cols x rows rectangle. Omitted = none.
+   */
+  removed?: TilePos[];
 }
 
 /** Projection surface or flat panel: resolution and physical size are entered directly. */

@@ -124,8 +124,9 @@ function parseScreen(raw: unknown, i: number): Screen {
     need(raw.tile, ['pxW', 'pxH', 'mmW', 'mmH'], `${where}.tile`);
     need(raw, ['cols', 'rows'], where);
     const t = raw.tile as Record<string, number>;
+    const removed = (Array.isArray(raw.removed) ? raw.removed : []).flatMap((r) => (isObj(r) && isNum(r.col) && isNum(r.row) ? [{ col: r.col, row: r.row }] : []));
     return {
-      ...base, kind: 'led', cols: raw.cols as number, rows: raw.rows as number,
+      ...base, kind: 'led', cols: raw.cols as number, rows: raw.rows as number, ...(removed.length ? { removed } : {}),
       tile: { name: typeof raw.tile.name === 'string' ? raw.tile.name : 'Custom', pxW: t.pxW, pxH: t.pxH, mmW: t.mmW, mmH: t.mmH },
     };
   }

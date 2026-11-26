@@ -1,4 +1,4 @@
-import { nativeRes } from '../core/screen';
+import { nativeRes, removedTiles } from '../core/screen';
 import type { Screen } from '../core/types';
 
 export interface PatternOptions {
@@ -48,6 +48,10 @@ const rgb = (c: [number, number, number], scale = 1) => `rgb(${c.map((v) => Math
  *
  * `px` is the size of one output pixel in pattern units (1 at full size,
  * larger in a scaled-down preview), so hairlines stay visible when previewed.
+ *
+ * Removed tiles are left fully transparent, whatever was drawn there before,
+ * and the outline follows the edge of the tiles that remain. The caller puts
+ * its background behind the result.
  */
 export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen, w: number, h: number, o: PatternOptions, px: number, caption: string[]): void {
   const base = parseHex(screen.color);
@@ -56,6 +60,8 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
   // Cell edges land on whole pixels so the checker is sharp.
   const cx = (c: number) => Math.round((c * w) / cols);
   const cy = (r: number) => Math.round((r * h) / rows);
+  const gone = new Set(removedTiles(screen).map((t) => t.row * cols + t.col));
+  const present = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows && !gone.has(r * cols + c);
 
   ctx.fillStyle = rgb(base);
   ctx.fillRect(0, 0, w, h);
@@ -73,7 +79,7 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
       ctx.textBaseline = 'top';
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
       const inset = Math.min(size, 28 * px) * 0.35;
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) ctx.fillText(`${c + 1},${r + 1}`, cx(c) + inset, cy(r) + inset);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (present(c, r)) ctx.fillText(`${c + 1},${r + 1}`, cx(c) + inset, cy(r) + inset);
     }
   }
 
@@ -95,16 +101,48 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
     ctx.stroke();
   }
 
-  if (o.border) {
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, w, line);
-    ctx.fillRect(0, h - line, w, line);
-    ctx.fillRect(0, 0, line, h);
-    ctx.fillRect(w - line, 0, line, h);
-  }
-
   // Labels are set in capitals throughout.
   if (o.labels) drawLabel(ctx, [screen.name, ...caption].map((line) => line.toUpperCase()), w, h, px, o.fontFamily ?? DEFAULT_FONT);
+
+  punchRemoved(ctx, screen, w, h);
+
+  if (o.border) {
+    ctx.fillStyle = '#fff';
+    if (!gone.size) {
+      ctx.fillRect(0, 0, w, line);
+      ctx.fillRect(0, h - line, w, line);
+      ctx.fillRect(0, 0, line, h);
+      ctx.fillRect(w - line, 0, line, h);
+    } else {
+      // Outline every tile edge that faces a removed tile or the outside.
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++) {
+          if (!present(c, r)) continue;
+          const [x0, y0, x1, y1] = [cx(c), cy(r), cx(c + 1), cy(r + 1)];
+          if (!present(c, r - 1)) ctx.fillRect(x0, y0, x1 - x0, line);
+          if (!present(c, r + 1)) ctx.fillRect(x0, y1 - line, x1 - x0, line);
+          if (!present(c - 1, r)) ctx.fillRect(x0, y0, line, y1 - y0);
+          if (!present(c + 1, r)) ctx.fillRect(x1 - line, y0, line, y1 - y0);
+        }
+    }
+  }
+}
+
+/** Clear the removed tiles of a screen drawn into (0, 0, w, h), leaving them transparent. */
+function punchRemoved(ctx: CanvasRenderingContext2D, screen: Screen, w: number, h: number): void {
+  const { cols, rows } = tileGrid(screen);
+  for (const t of removedTiles(screen)) {
+    const x = Math.round((t.col * w) / cols);
+    const y = Math.round((t.row * h) / rows);
+    ctx.clearRect(x, y, Math.round(((t.col + 1) * w) / cols) - x, Math.round(((t.row + 1) * h) / rows) - y);
+  }
+}
+
+/** Matte of one screen in (0, 0, w, h): white where there are tiles, transparent where they are removed. */
+export function drawScreenMatte(ctx: CanvasRenderingContext2D, screen: Screen, w: number, h: number): void {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  punchRemoved(ctx, screen, w, h);
 }
 
 /** Centered title with smaller lines beneath, turned to run along tall narrow screens. */
@@ -148,16 +186,27 @@ function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h:
 export const coordinateLabel = (x: number, y: number) => `(${x},${y})`;
 
 /**
+ * Height of the coordinate text beside an origin mark, in output pixels. The
+ * target and its plate are sized from it, so the whole mark is identical on
+ * every screen of every raster, whatever the screen's size.
+ */
+export const ORIGIN_SIZE = 16;
+
+/**
  * Mark a screen's origin in a raster: a target centered on the top-left
  * corner of the rectangle (x, y, w, h), of which the quarter inside the screen
  * shows, with the corner's raster coordinates beside it on a dark plate.
+ *
+ * The mark is one fixed size and never shrinks to suit a small screen: the
+ * coordinates are dropped where they do not fit across, and the whole mark
+ * where the screen is too small to carry it.
  *
  * Drawn in raster space, never rotated, because the coordinates always refer
  * to the top-left of the region as it sits in the raster. The caller clips to
  * the rectangle.
  */
 export function drawOrigin(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, px: number, family: string): void {
-  const size = Math.min(Math.max(Math.min(w, h) * 0.08, 10 * px), 26 * px);
+  const size = ORIGIN_SIZE * px;
   if (size > Math.min(w, h) * 0.6) return; // too small to carry a mark
   const line = Math.max(1, px) * 2;
   const text = coordinateLabel(x, y);

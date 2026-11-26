@@ -10,6 +10,8 @@ export interface ViewerScreen {
   rx: number;
   ry: number;
   rz: number;
+  /** Removed tiles, cut out of the face: fractions of its width and height from the top-left as the audience sees it. */
+  holes?: { x: number; y: number; w: number; h: number }[];
 }
 
 export interface ViewerScene {

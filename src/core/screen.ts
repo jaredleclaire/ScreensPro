@@ -1,4 +1,5 @@
-import type { LedTile, Screen, ScreenKind, Size } from './types';
+import type { Rect } from './design';
+import type { LedScreen, LedTile, Screen, ScreenKind, Size, TilePos } from './types';
 import { MM_PER_UNIT } from './units';
 
 export const KIND_LABEL: Record<ScreenKind, string> = {
@@ -33,9 +34,51 @@ export function pitchMm(s: Screen): number {
   return px > 0 ? sizeMm(s).width / px : 0;
 }
 
+/**
+ * The tiles left out of an LED wall: inside the grid, each listed once, in reading
+ * order. Entries that fall outside the grid (after it was made smaller) are ignored.
+ */
+export function removedTiles(s: Screen): TilePos[] {
+  if (s.kind !== 'led' || !s.removed?.length) return [];
+  const seen = new Set<number>();
+  for (const t of s.removed) {
+    if (Number.isInteger(t.col) && Number.isInteger(t.row) && t.col >= 0 && t.row >= 0 && t.col < s.cols && t.row < s.rows) seen.add(t.row * s.cols + t.col);
+  }
+  return [...seen].sort((a, b) => a - b).map((i) => ({ col: i % s.cols, row: Math.floor(i / s.cols) }));
+}
+
+/** The screen with exactly these tiles removed; the field is dropped when none are. */
+export function withRemoved(s: LedScreen, tiles: TilePos[]): LedScreen {
+  const { removed: _old, ...rest } = s;
+  const removed = removedTiles({ ...rest, removed: tiles });
+  return removed.length ? { ...rest, removed } : rest;
+}
+
+/**
+ * Where a screen's removed tiles fall when the screen is drawn in `rect`. With `rotated`
+ * the screen is turned 90 degrees clockwise there, so its top edge runs down the right side.
+ */
+export function removedRects(s: Screen, rect: Rect, rotated = false): Rect[] {
+  if (s.kind !== 'led') return [];
+  // Unrotated size of the screen as drawn.
+  const w = rotated ? rect.height : rect.width;
+  const h = rotated ? rect.width : rect.height;
+  return removedTiles(s).map((t) => {
+    const u = (t.col * w) / s.cols;
+    const v = (t.row * h) / s.rows;
+    const tw = w / s.cols;
+    const th = h / s.rows;
+    return rotated ? { x: rect.x + rect.width - v - th, y: rect.y + u, width: th, height: tw } : { x: rect.x + u, y: rect.y + v, width: tw, height: th };
+  });
+}
+
+/** Tiles actually in an LED wall. */
+export const tileCount = (s: LedScreen): number => s.cols * s.rows - removedTiles(s).length;
+
+/** Lit pixels: the native rectangle less any removed tiles. */
 export function totalPixels(s: Screen): number {
   const r = nativeRes(s);
-  return r.width * r.height;
+  return r.width * r.height - (s.kind === 'led' ? removedTiles(s).length * s.tile.pxW * s.tile.pxH : 0);
 }
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -86,5 +129,6 @@ export function screenIssues(s: Screen): string[] {
   if (!(m.width > 0 && m.height > 0)) issues.push('Physical size must be greater than zero');
   if (s.kind === 'led' && !(Number.isInteger(s.cols) && Number.isInteger(s.rows) && s.cols >= 1 && s.rows >= 1))
     issues.push('Tile counts must be whole numbers, at least 1');
+  else if (s.kind === 'led' && tileCount(s) === 0) issues.push('Every tile is removed');
   return issues;
 }
