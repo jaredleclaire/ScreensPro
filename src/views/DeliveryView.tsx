@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { afterEffectsScript } from '../core/afterEffects';
+import { buildCompLayout, DEFAULT_DURATION, DEFAULT_FRAME_RATE } from '../core/comps';
 import { chooseScreens, layoutDelivery, newDelivery, pixelMapCsv, type DeliveryLayout, type Region } from '../core/delivery';
 import { encodeExr } from '../core/exr';
 import { newId } from '../core/project';
@@ -125,6 +127,7 @@ export function DeliveryView() {
           </fieldset>
 
           <StMapExport layout={layout} name={delivery.name} />
+          <AfterEffectsExport delivery={delivery} disabled={!layout.regions.length} />
 
           <button type="button" onClick={duplicate}>
             Duplicate delivery
@@ -230,6 +233,62 @@ function StMapExport({ layout, name }: { layout: DeliveryLayout; name: string })
           {busy}
         </span>
       )}
+      {error && (
+        <span className="field-hint warn-text" role="alert">
+          {error}
+        </span>
+      )}
+    </fieldset>
+  );
+}
+
+// ---------------------------------------------------------------- After Effects
+
+/** A script that builds the design, screen and delivery comps in After Effects. */
+function AfterEffectsExport({ delivery, disabled }: { delivery: Delivery; disabled: boolean }) {
+  const { project } = useStore();
+  const [frameRate, setFrameRate] = useState(DEFAULT_FRAME_RATE);
+  const [duration, setDuration] = useState(DEFAULT_DURATION);
+  const [all, setAll] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const several = project.deliveries.length > 1;
+  const save = () => {
+    setError(null);
+    try {
+      const everything = all && several;
+      const layout = buildCompLayout(project, everything ? project.deliveries : [delivery], { frameRate, duration });
+      const stem = everything ? fileStem(project.name, 'project') : fileStem(delivery.name, 'delivery');
+      download(`${stem}_after_effects.jsx`, afterEffectsScript(layout), 'text/plain');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <fieldset>
+      <legend>After Effects</legend>
+      <span className="field-hint">A script that builds the design comp, one comp per screen and the delivery comp. Author in the design comp; render the delivery comp.</span>
+      <div className="pair">
+        <Field label="Frame rate (fps)">
+          <NumberInput value={frameRate} min={1} decimals={3} onCommit={setFrameRate} />
+        </Field>
+        <Field label="Duration (s)">
+          <NumberInput value={duration} min={1} decimals={3} onCommit={setDuration} />
+        </Field>
+      </div>
+      {several && (
+        <label className="check">
+          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+          Include every delivery in the project
+        </label>
+      )}
+      <div className="field">
+        <button type="button" disabled={disabled && !(all && several)} onClick={save}>
+          Download script (.jsx)
+        </button>
+        <span className="field-hint">In After Effects: File → Scripts → Run Script File.</span>
+      </div>
       {error && (
         <span className="field-hint warn-text" role="alert">
           {error}

@@ -14,6 +14,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Design raster editor: drag, snap, align, per-raster scaling overrides | Working |
 | Delivery packing, per-delivery screen selection, pixel map (CSV) | Working (automatic packing only) |
 | ST maps: 32-bit float EXR, both directions | Working |
+| After Effects script: design, screen and delivery comps | Working (script checked against a stand-in for After Effects, not yet run in After Effects itself) |
 | Pattern generator: native, design and delivery PNGs, mattes, ZIP | Working |
 | Spec sheets: show, screens, design rasters, delivery rasters, format and delivery sections, print to PDF | Working |
 | 3D view on spec sheets: imported set model (.glb), or screens placed by position | Working (model shown as exported; the app does not retexture it) |
@@ -75,6 +76,18 @@ The writer was verified against OpenImageIO, which reads these files and reprodu
 ```bash
 oiiotool design.exr stmap.exr --st_warp:filter=box:flip_t=1 -o delivery.exr
 ```
+
+## After Effects
+
+A delivery can export an ExtendScript file (`.jsx`) that builds its comps. Run it with File → Scripts → Run Script File. It needs no plugins and no other files: every mapping is a plain layer transform.
+
+- **1 Design**: one comp per design raster, at the raster's size. Author content here.
+- **2 Screens**: one comp per screen, at the size of its region, with the design comp nested and shifted so the region fills the comp.
+- **3 Delivery**: one comp per delivery, with the screen comps placed as packed. Screens packed at native resolution are scaled, and screens the packer turned are rotated 90° clockwise, matching the ST maps. Render this comp.
+
+Frame rate and duration are set at export. The export covers the current delivery, or every delivery in the project. After Effects comps must be between 4 and 30000 px on each side; the export says which comp is out of range instead of writing a script that would fail.
+
+The comp layout itself (`src/core/comps.ts`) is not specific to After Effects, so exporters for other compositing tools can reuse it.
 
 ## Layout
 
