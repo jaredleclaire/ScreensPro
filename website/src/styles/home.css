@@ -592,7 +592,8 @@ svg.stage.editing .hole.show:hover {
 
 .foot {
 	display: flex;
-	gap: 24px;
+	flex-wrap: wrap;
+	gap: 12px 24px;
 	max-width: 1400px;
 	margin: 0 auto;
 	padding: 28px clamp(16px, 4vw, 40px) 48px;
@@ -602,6 +603,16 @@ svg.stage.editing .hole.show:hover {
 }
 .foot span {
 	margin-right: auto;
+}
+.foot .disclaimer {
+	flex-basis: 100%;
+	margin: 8px 0 0;
+	max-width: 70ch;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.foot .disclaimer a {
+	color: inherit;
 }
 
 /* ---------- narrow screens: stage pinned on top, steps scroll beneath ---------- */

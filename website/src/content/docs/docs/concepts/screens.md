@@ -5,6 +5,10 @@ description: LED walls, projection surfaces and monitors, with their native reso
 
 A **screen** is an LED wall, a projection surface or a monitor. Every screen has a **native resolution** (the pixels the hardware really has) and a **physical size**.
 
+:::caution
+Screens in ScreensPro are for planning content, not hardware. Do not use them for technical or structural planning, such as rigging, weight, loads, power or data. See [Not a Technical Planning Tool](/docs/reference/license/#not-a-technical-planning-tool).
+:::
+
 ## Kinds of Screen
 
 | Kind | How its size is entered |

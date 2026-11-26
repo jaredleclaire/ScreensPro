@@ -141,4 +141,6 @@ Pattern text is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/), bun
 
 ScreensPro is open source under the [MIT License](LICENSE).
 
+ScreensPro plans content, not hardware. It is not a technical planning tool: do not use the screens you build in it for technical or structural planning, such as rigging, weight, loads, power or data. Get those figures from the screen manufacturer or supplier and from qualified engineers.
+
 Minifying strips the license comments from bundled packages, so the app and website builds each write a `THIRD-PARTY-NOTICES.txt` next to their output, with the name, version and full license text of every package that ends up in it (`build/thirdPartyNotices.mjs`). The docs page "License and Privacy" links to both and covers data handling and the trademarks the docs mention.

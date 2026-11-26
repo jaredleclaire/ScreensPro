@@ -7,6 +7,10 @@ description: ScreensPro's license, what happens to your data, and the third-part
 
 ScreensPro is open source under the [MIT License](https://github.com/jaredleclaire/ScreensPro/blob/main/LICENSE). You can use, copy, change and share it, for any purpose, as long as the copyright and license notice stay with the code. The source is on [GitHub](https://github.com/jaredleclaire/ScreensPro).
 
+## Not a Technical Planning Tool
+
+ScreensPro plans content: what to design for each screen and how to deliver it. It is not a technical planning tool. Do not use the screens you build in it for technical or structural planning, such as rigging, structure, weight, loads, power or data. The physical sizes and tile counts are there to work out pixels and proportions only. Get those figures from the screen manufacturer or supplier and from qualified engineers.
+
 ## No Warranty
 
 ScreensPro is provided as is, with no warranty of any kind. Check its numbers, rasters, maps and scripts against the real hardware and your own tools before you rely on them for a show.
