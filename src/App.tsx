@@ -14,7 +14,7 @@ const TABS = [
   { id: 'design', label: 'Design' },
   { id: 'delivery', label: 'Delivery' },
   { id: 'patterns', label: 'Patterns' },
-  { id: 'spec', label: 'Spec sheets' },
+  { id: 'spec', label: 'Specs' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
