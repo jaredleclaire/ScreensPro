@@ -184,6 +184,7 @@ function parseRaster(raw: unknown, i: number, screenIds: Set<string>, fallback: 
     roundToEven: typeof raw.roundToEven === 'boolean' ? raw.roundToEven : fallback.roundToEven,
     size,
     entries,
+    ...(isObj(raw.front) && isNum(raw.front.x) && isNum(raw.front.y) ? { front: { x: raw.front.x, y: raw.front.y } } : {}),
   };
 }
 

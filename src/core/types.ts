@@ -125,6 +125,12 @@ export interface DesignRaster extends ScaleContext {
   /** Fixed pixel size, or null to fit the content. */
   size: Size | null;
   entries: DesignEntry[];
+  /**
+   * The raster pixel the stage origin falls on in the set's front view, recorded when the
+   * screens are laid out from the set, so the front view can be drawn behind them at the
+   * raster's density. Omitted = not recorded; it is then worked out from the layout.
+   */
+  front?: { x: number; y: number };
 }
 
 export interface DeliveryOverride {

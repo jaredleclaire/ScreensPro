@@ -4,6 +4,13 @@ import type { Size } from '../core/types';
 import { coordText, OriginMark } from './OriginMark';
 import { TileGaps } from './TileGaps';
 
+/** The set's front view, drawn behind the screens as a guide, in raster pixels. */
+export interface Underlay {
+  picture: { url: string; x: number; y: number; width: number; height: number } | null;
+  /** Where each screen sits in the set, as an SVG polygon's points. */
+  outlines: { id: string; color: string; points: string }[];
+}
+
 interface Props {
   /** Changes when a different raster is shown, which re-fits the view. */
   fitKey: string;
@@ -14,6 +21,7 @@ interface Props {
   /** Screens with a layout problem (overlap or outside the raster). */
   flagged: ReadonlySet<string>;
   snap: boolean;
+  underlay?: Underlay | null;
   onSelect: (ids: Set<string>) => void;
   onMove: (positions: Positions) => void;
   onRemove: (ids: string[]) => void;
@@ -35,7 +43,7 @@ const SNAP_PX = 8;
 const DRAG_SLOP = 3;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, snap, onSelect, onMove, onRemove }: Props) {
+export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, snap, underlay, onSelect, onMove, onRemove }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const fitted = useRef<string | null>(null);
@@ -171,6 +179,14 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
       <svg width="100%" height="100%" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <g transform={`translate(${tx} ${ty}) scale(${k})`}>
           <rect className="raster-bg" width={size.width} height={size.height} vectorEffect="non-scaling-stroke" />
+          {underlay && (
+            <g className="front-underlay" aria-hidden="true">
+              {underlay.picture && <image href={underlay.picture.url} x={underlay.picture.x} y={underlay.picture.y} width={underlay.picture.width} height={underlay.picture.height} preserveAspectRatio="none" />}
+              {underlay.outlines.map((o) => (
+                <polygon key={o.id} points={o.points} stroke={o.color} vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
+          )}
           {rects.map((r) => {
             const p = draft?.get(r.id) ?? r;
             const selected = selection.has(r.id);

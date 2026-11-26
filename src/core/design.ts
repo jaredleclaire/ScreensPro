@@ -165,8 +165,8 @@ export function isTrimmed(raster: DesignRaster, rects: Rect[]): boolean {
 
 /**
  * Resize the raster to the outline of its screens: the layout is kept, shifted
- * so its top-left corner sits at the origin, and a fixed raster size is set to
- * the bounding box. `rects` are the raster's placed entries.
+ * so its top-left corner sits at the origin (and the front view with it), and a
+ * fixed raster size is set to the bounding box. `rects` are the raster's placed entries.
  */
 export function trimToContent(raster: DesignRaster, rects: Rect[]): DesignRaster {
   if (!rects.length) return raster;
@@ -177,6 +177,7 @@ export function trimToContent(raster: DesignRaster, rects: Rect[]): DesignRaster
     ...raster,
     size: raster.size ? { width: b.width - left, height: b.height - top } : null,
     entries: raster.entries.map((e) => ({ ...e, x: e.x - left, y: e.y - top })),
+    ...(raster.front ? { front: { x: raster.front.x - left, y: raster.front.y - top } } : {}),
   };
 }
 

@@ -17,6 +17,17 @@ On the **Design** tab:
 
 The editor warns when a screen overlaps another or sits outside the raster.
 
+## Laying Out From the Set
+
+When the project has a [set model](/docs/outputs/set-model/), or screens have a position, the Design tab can start the layout for you:
+
+- **Lay out from set** places each screen where it sits in a front view of the set, at the raster's density. **Create from set front view** does the same for a new raster.
+- **Show set front view** draws that view behind the screens, with a dashed outline where each screen sits, so you can adjust the layout by hand. It is only a guide: it does not appear in patterns, deliveries or spec sheets. **Line up** moves it to match the screens as they are laid out now.
+
+The set model wins over a screen's position, as it does in 3D views. The front view looks straight at the stage and ignores depth, so a screen turned to the side comes out narrower than it really is and may overlap its neighbours. Screens with no place in the set go in a row underneath.
+
+Each screen's center goes where the set has it, at the screen's own design size. A screen that does not follow the raster's density (native, manual or factor scaling) keeps its spacing, but its size will not match the set.
+
 ## Raster Size
 
 A raster either **fits its content** or has a **fixed size** in pixels. Trimming resizes a fixed raster to the outline of its screens while keeping their layout.

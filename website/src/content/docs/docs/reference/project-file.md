@@ -13,7 +13,7 @@ A project is a single JSON file. **Save** downloads it and **Open…** loads it.
 | `name` | Project name. |
 | `settings` | Default density and unit, rounding, and the display unit. |
 | `screens` | Every screen: kind, sizes, tags, color, notes, optional position and scale mode. |
-| `designRasters` | Each raster's density, size and the screens placed in it. |
+| `designRasters` | Each raster's density, size, the screens placed in it, and where the set's front view sits in it once recorded. |
 | `deliveries` | Each delivery's design raster, screen list and packing settings. |
 | `specSheets` | Each sheet's sections, chosen deliveries and issued revisions. |
 | `model` | The 3D set model (`.glb`, base64), with its surfaces set by hand and whether names are matched, or `null`. |

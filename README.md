@@ -12,6 +12,7 @@ It runs entirely in the browser. There is no server and no account; a project is
 | Design density and scale math | Working |
 | Per-screen scale modes, set on the screen | Working |
 | Design raster editor: drag, snap, align, per-raster scaling overrides | Working |
+| Design raster layout from the set's front view (set model or screen positions), with the front view drawn behind | Working |
 | Delivery packing, per-delivery screen selection, pixel map (CSV) | Working (automatic packing only) |
 | ST maps: 32-bit float EXR, both directions | Working |
 | After Effects script: design, screen and delivery comps | Working (script checked against a stand-in for After Effects, not yet run in After Effects itself) |

@@ -212,6 +212,9 @@ fieldset > button { align-self: flex-start; }
 .entry.selected rect { stroke: var(--text); stroke-width: 2; stroke-dasharray: none; fill-opacity: 0.45; }
 .entry-name { fill: var(--text); font-weight: 600; pointer-events: none; }
 .entry-size { fill: var(--text); opacity: 0.75; pointer-events: none; font-variant-numeric: tabular-nums; }
+.front-underlay { pointer-events: none; }
+.front-underlay image { opacity: 0.65; }
+.front-underlay polygon { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .guide { stroke: var(--accent); stroke-width: 1; pointer-events: none; }
 .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; }
 .zoom button { border-radius: 0; margin-left: -1px; min-width: 30px; font-variant-numeric: tabular-nums; }
@@ -222,6 +225,7 @@ fieldset > button { align-self: flex-start; }
 .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; }
 .empty-state h2 { margin: 0; font-size: 16px; }
 .empty-state p { margin: 0; max-width: 420px; }
+.empty-state .button-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .check { display: flex; align-items: center; gap: 6px; }
 .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .head-title { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
