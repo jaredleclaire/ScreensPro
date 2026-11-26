@@ -7,7 +7,7 @@ ScreensPro needs nothing installed. [Open the app](/app/) in a current browser.
 
 ## The Demo Show
 
-The first time you open the app it loads a small demo show: an upstage LED wall, a header, two portals and two IMAG projection screens. Use it to look around. **New** in the header starts an empty project, and **Undo** brings the previous one back.
+The first time you open the app it loads a small demo show: an upstage LED wall, a header, two portals and two IMAG projection screens. Use it to look around. **New** in the header starts an empty project and **Demo** opens a fresh copy of the demo show; either way, **Undo** brings the previous project back.
 
 ## The Five Tabs
 
