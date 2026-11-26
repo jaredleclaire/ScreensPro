@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type Group, type FixedScreen, type LedScreen, type Project, type ScaleSpec, type Screen, type ScreenKind, type SpecSheet } from './types';
+import { SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SpecBlock, type SpecField, type SpecSheet } from './types';
 import { MM_PER_UNIT, UNITS } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -13,10 +13,10 @@ export function emptyProject(name = 'Untitled project'): Project {
     name,
     settings: { density: 4, unit: 'in', roundToEven: true, displayUnit: 'm' },
     screens: [],
-    groups: [],
     designRasters: [],
     deliveries: [],
     specSheets: [],
+    model: null,
   };
 }
 
@@ -66,11 +66,15 @@ export function demoProject(): Project {
   p.screens.push(fixed('IMAG left', 'projection', 1920, 1080, 6096, 3429, ['imag']));
   p.screens.push(fixed('IMAG right', 'projection', 1920, 1080, 6096, 3429, ['imag']));
   p.screens.push(fixed('Confidence', 'monitor', 3840, 2160, 1650.3, 928.3, ['foh']));
-  p.groups.push({ id: newId(), name: 'Stage', screenIds: [], rule: { kinds: [], tags: ['stage'] } });
+  // A simple stage: wall upstage, header above, portals and IMAG angled in, confidence monitor facing the stage.
+  const at = (x: number, y: number, z: number, rotY = 0): Placement => ({ x, y, z, rotX: 0, rotY, rotZ: 0 });
+  [at(0, 1000, 0), at(0, 6200, 1500), at(7000, 0, 2000, -20), at(-7000, 0, 2000, 20), at(-13000, 3000, 1000, 15), at(13000, 3000, 1000, -15), at(0, 300, 14000, 180)].forEach((placement, i) => {
+    p.screens[i].placement = placement;
+  });
   return p;
 }
 
-// ------------------------------------------------------------ serialisation
+// ------------------------------------------------------------ serialization
 
 export function serializeProject(p: Project): string {
   return JSON.stringify(p, null, 2);
@@ -78,6 +82,11 @@ export function serializeProject(p: Project): string {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+const parsePlacement = (raw: Record<string, unknown>): Placement => {
+  const n = (v: unknown) => (isNum(v) ? v : 0);
+  return { x: n(raw.x), y: n(raw.y), z: n(raw.z), rotX: n(raw.rotX), rotY: n(raw.rotY), rotZ: n(raw.rotZ) };
+};
 
 function parseScreen(raw: unknown, i: number): Screen {
   const where = `screens[${i}]`;
@@ -88,6 +97,7 @@ function parseScreen(raw: unknown, i: number): Screen {
     tags: Array.isArray(raw.tags) ? raw.tags.filter((t): t is string => typeof t === 'string') : [],
     color: typeof raw.color === 'string' ? raw.color : PALETTE[i % PALETTE.length],
     notes: typeof raw.notes === 'string' ? raw.notes : '',
+    ...(isObj(raw.placement) ? { placement: parsePlacement(raw.placement) } : {}),
   };
   const need = (o: Record<string, unknown>, keys: string[], at: string) => {
     for (const k of keys) if (!isNum(o[k])) throw new Error(`${at}.${k} must be a number`);
@@ -138,18 +148,34 @@ function parseRaster(raw: unknown, i: number, screenIds: Set<string>, fallback: 
 const KINDS: ScreenKind[] = ['led', 'projection', 'monitor'];
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-function parseGroup(raw: unknown, i: number, screenIds: Set<string>): Group | null {
-  if (!isObj(raw)) return null;
-  return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
-    name: typeof raw.name === 'string' ? raw.name : `Group ${i + 1}`,
-    screenIds: strings(raw.screenIds).filter((id) => screenIds.has(id)),
-    rule: isObj(raw.rule) ? { kinds: strings(raw.rule.kinds).filter((k): k is ScreenKind => KINDS.includes(k as ScreenKind)), tags: strings(raw.rule.tags) } : null,
-  };
+/**
+ * Groups were shared, named screen sets (hand-picked, or matched by type and tag) that
+ * deliveries pointed at. They are gone; this resolves each old group to its screen ids
+ * so deliveries can take them over. Returns group id -> screen ids.
+ */
+function parseLegacyGroups(raw: unknown, screens: Screen[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const g of Array.isArray(raw) ? raw : []) {
+    if (!isObj(g) || typeof g.id !== 'string') continue;
+    let members: Screen[];
+    if (isObj(g.rule)) {
+      const kinds = strings(g.rule.kinds).filter((k) => KINDS.includes(k as ScreenKind));
+      const tags = strings(g.rule.tags);
+      members = screens.filter((s) => (!kinds.length || kinds.includes(s.kind)) && (!tags.length || tags.some((t) => s.tags.includes(t))));
+    } else {
+      const ids = new Set(strings(g.screenIds));
+      members = screens.filter((s) => ids.has(s.id));
+    }
+    out.set(g.id, members.map((s) => s.id));
+  }
+  return out;
 }
 
-/** Deliveries whose design raster is gone are dropped; a missing group falls back to all screens. */
-function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, groupIds: Set<string>, screenIds: Set<string>): Delivery | null {
+/**
+ * Deliveries whose design raster is gone are dropped. A delivery saved when screens were
+ * chosen through a shared group gets that group's screens as its own list.
+ */
+function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, legacyGroups: Map<string, string[]>, screenIds: Set<string>): Delivery | null {
   if (!isObj(raw) || typeof raw.designRasterId !== 'string' || !rasterIds.has(raw.designRasterId)) return null;
   const overrides: Record<string, DeliveryOverride> = {};
   for (const [id, o] of Object.entries(isObj(raw.overrides) ? raw.overrides : {})) {
@@ -163,7 +189,7 @@ function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, groupIds
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
     name: typeof raw.name === 'string' ? raw.name : `Delivery ${i + 1}`,
     designRasterId: raw.designRasterId,
-    groupId: typeof raw.groupId === 'string' && groupIds.has(raw.groupId) ? raw.groupId : null,
+    screenIds: Array.isArray(raw.screenIds) ? strings(raw.screenIds).filter((id) => screenIds.has(id)) : typeof raw.groupId === 'string' ? (legacyGroups.get(raw.groupId) ?? null) : null,
     padding: isNum(raw.padding) && raw.padding >= 0 ? raw.padding : 0,
     align: isNum(raw.align) && raw.align >= 1 ? raw.align : 1,
     allowRotation: raw.allowRotation === true,
@@ -172,25 +198,63 @@ function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, groupIds
   };
 }
 
-/** Sheets whose delivery is gone are dropped. */
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+
+const parseFields = (raw: unknown): SpecField[] => (Array.isArray(raw) ? raw : []).filter(isObj).map((f) => ({ label: str(f.label), value: str(f.value) }));
+
+function parseBlock(raw: unknown): SpecBlock | null {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === 'string' && raw.id ? raw.id : newId();
+  if (raw.kind === 'screens') return { id, kind: 'screens', title: str(raw.title, 'Screens') };
+  if (raw.kind === 'viewer') return { id, kind: 'viewer', title: str(raw.title, '3D View') };
+  if (raw.kind === 'designs') return { id, kind: 'designs', title: str(raw.title, 'Design Rasters') };
+  if (raw.kind === 'templates') return { id, kind: 'templates', title: str(raw.title, 'Templates') };
+  if (raw.kind === 'text') return { id, kind: 'text', title: str(raw.title), fields: parseFields(raw.fields), body: str(raw.body) };
+  return null;
+}
+
+/**
+ * Deliveries that are gone are removed from a sheet; a sheet left with none is dropped.
+ * Sheets saved in earlier layouts are converted.
+ */
 function parseSheet(raw: unknown, i: number, deliveryIds: Set<string>): SpecSheet | null {
-  if (!isObj(raw) || typeof raw.deliveryId !== 'string' || !deliveryIds.has(raw.deliveryId)) return null;
+  if (!isObj(raw)) return null;
+  const listed = Array.isArray(raw.deliveryIds) ? raw.deliveryIds : [raw.deliveryId];
+  const ids = [...new Set(listed.filter((d): d is string => typeof d === 'string' && deliveryIds.has(d)))];
+  if (!ids.length) return null;
   const show = isObj(raw.show) ? raw.show : {};
+  const blocks: SpecBlock[] = Array.isArray(raw.blocks)
+    ? raw.blocks.map(parseBlock).filter((b) => b !== null)
+    : [
+        { id: newId(), kind: 'text', title: 'Details', fields: parseFields(raw.fields), body: str(raw.notes) },
+        ...(show.screenList !== false ? [{ id: newId(), kind: 'screens' as const, title: 'Screens' }] : []),
+        { id: newId(), kind: 'templates', title: 'Templates' },
+      ];
+  // Design rasters used to be drawn inside each delivery. Sheets from then get the section that replaced it.
+  const at = blocks.findIndex((b) => b.kind === 'templates');
+  if ('designDiagram' in show && show.designDiagram !== false && at >= 0 && !blocks.some((b) => b.kind === 'designs')) {
+    blocks.splice(at, 0, { id: newId(), kind: 'designs', title: 'Design Rasters' });
+  }
+  // That section was called Templates by default; keep the name only if the author chose another.
+  if ('designDiagram' in show || !Array.isArray(raw.blocks)) {
+    for (const b of blocks) if (b.kind === 'templates' && b.title === 'Templates') b.title = 'Delivery Rasters';
+  }
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
-    title: typeof raw.title === 'string' ? raw.title : `Spec sheet ${i + 1}`,
-    deliveryId: raw.deliveryId,
-    fields: (Array.isArray(raw.fields) ? raw.fields : [])
-      .filter(isObj)
-      .map((f) => ({ label: typeof f.label === 'string' ? f.label : '', value: typeof f.value === 'string' ? f.value : '' })),
-    notes: typeof raw.notes === 'string' ? raw.notes : '',
+    title: str(raw.title, `Spec sheet ${i + 1}`),
+    deliveryIds: ids,
+    blocks,
     show: {
       deliveryDiagram: show.deliveryDiagram !== false,
-      designDiagram: show.designDiagram !== false,
-      screenList: show.screenList !== false,
       pixelMap: show.pixelMap !== false,
     },
   };
+}
+
+function parseModel(raw: unknown): SetModel | null {
+  if (!isObj(raw) || typeof raw.data !== 'string') return null;
+  const count = (v: unknown) => (isNum(v) && v >= 0 ? v : 0);
+  return { name: str(raw.name, 'model.glb'), data: raw.data, meshes: count(raw.meshes), triangles: count(raw.triangles), textures: count(raw.textures) };
 }
 
 /** Parse and validate a project file. Throws an Error with a readable message. */
@@ -219,14 +283,13 @@ export function parseProject(text: string): Project {
   const screens = raw.screens.map(parseScreen);
   const screenIds = new Set(screens.map((x) => x.id));
 
-  const groups = (Array.isArray(raw.groups) ? raw.groups : []).map((g, i) => parseGroup(g, i, screenIds)).filter((g) => g !== null);
+  const legacyGroups = parseLegacyGroups(raw.groups, screens);
   const designRasters = Array.isArray(raw.designRasters) ? raw.designRasters.map((r, i) => parseRaster(r, i, screenIds, settings)) : [];
   const rasterIds = new Set(designRasters.map((r) => r.id));
-  const groupIds = new Set(groups.map((g) => g.id));
-  const deliveries = (Array.isArray(raw.deliveries) ? raw.deliveries : []).map((d, i) => parseDelivery(d, i, rasterIds, groupIds, screenIds)).filter((d) => d !== null);
+  const deliveries = (Array.isArray(raw.deliveries) ? raw.deliveries : []).map((d, i) => parseDelivery(d, i, rasterIds, legacyGroups, screenIds)).filter((d) => d !== null);
 
   const deliveryIds = new Set(deliveries.map((d) => d.id));
   const specSheets = (Array.isArray(raw.specSheets) ? raw.specSheets : []).map((x, i) => parseSheet(x, i, deliveryIds)).filter((x) => x !== null);
 
-  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, groups, designRasters, deliveries, specSheets };
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model) };
 }

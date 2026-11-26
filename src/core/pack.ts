@@ -9,7 +9,7 @@ export interface PackItem {
 }
 
 export interface PackOptions {
-  /** Empty pixels left between neighbouring items. */
+  /** Empty pixels left between neighboring items. */
   padding: number;
   /** Item coordinates are multiples of this many pixels. */
   align: number;

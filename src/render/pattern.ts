@@ -6,12 +6,14 @@ export interface PatternOptions {
   checker: boolean;
   /** Column,row number in each tile. */
   tileNumbers: boolean;
-  /** Corner-to-corner diagonals, centre cross and circle, for checking geometry. */
+  /** Corner-to-corner diagonals, center cross and circle, for checking geometry. */
   guides: boolean;
   /** One-pixel white outline on the outermost pixels. */
   border: boolean;
   /** Screen name and sizes. */
   labels: boolean;
+  /** In rasters: a mark on each screen's top-left corner with its (x,y) position. */
+  coordinates: boolean;
   /** CSS font family for all pattern text. The font must already be loaded. */
   fontFamily?: string;
 }
@@ -19,7 +21,7 @@ export interface PatternOptions {
 /** Used when no family is given. The app passes the bundled pattern font. */
 export const DEFAULT_FONT = 'ui-monospace, monospace';
 
-export const DEFAULT_PATTERN: PatternOptions = { checker: true, tileNumbers: true, guides: true, border: true, labels: true };
+export const DEFAULT_PATTERN: PatternOptions = { checker: true, tileNumbers: true, guides: true, border: true, labels: true, coordinates: true };
 
 /** Cells of the pattern: real tiles for LED, otherwise roughly square cells eight rows high. */
 export function tileGrid(screen: Screen): { cols: number; rows: number } {
@@ -30,7 +32,7 @@ export function tileGrid(screen: Screen): { cols: number; rows: number } {
   return { cols, rows };
 }
 
-/** Parse #rgb or #rrggbb; anything else falls back to mid grey. */
+/** Parse #rgb or #rrggbb; anything else falls back to mid gray. */
 export function parseHex(color: string): [number, number, number] {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
   if (!m) return [128, 128, 128];
@@ -105,7 +107,7 @@ export function drawScreenPattern(ctx: CanvasRenderingContext2D, screen: Screen,
   if (o.labels) drawLabel(ctx, [screen.name, ...caption].map((line) => line.toUpperCase()), w, h, px, o.fontFamily ?? DEFAULT_FONT);
 }
 
-/** Centred title with smaller lines beneath, turned to run along tall narrow screens. */
+/** Centered title with smaller lines beneath, turned to run along tall narrow screens. */
 function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h: number, px: number, family: string): void {
   const vertical = h > w * 1.5;
   const W = vertical ? h : w;
@@ -140,4 +142,48 @@ function drawLabel(ctx: CanvasRenderingContext2D, lines: string[], w: number, h:
     y += heights[i] / 2;
   });
   ctx.restore();
+}
+
+/** Text shown beside a screen's origin mark. */
+export const coordinateLabel = (x: number, y: number) => `(${x},${y})`;
+
+/**
+ * Mark a screen's origin in a raster: a target centered on the top-left
+ * corner of the rectangle (x, y, w, h), of which the quarter inside the screen
+ * shows, with the corner's raster coordinates beside it on a dark plate.
+ *
+ * Drawn in raster space, never rotated, because the coordinates always refer
+ * to the top-left of the region as it sits in the raster. The caller clips to
+ * the rectangle.
+ */
+export function drawOrigin(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, px: number, family: string): void {
+  const size = Math.min(Math.max(Math.min(w, h) * 0.08, 10 * px), 26 * px);
+  if (size > Math.min(w, h) * 0.6) return; // too small to carry a mark
+  const line = Math.max(1, px) * 2;
+  const text = coordinateLabel(x, y);
+  ctx.font = `700 ${size}px ${family}`;
+  const textX = x + size * 1.45;
+  const plateW = size * 1.45 + ctx.measureText(text).width + size * 0.5;
+  const plateH = size * 1.6;
+  const withText = plateW <= w;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
+  ctx.fillRect(x, y, withText ? plateW : size * 1.45, withText ? plateH : size * 1.45);
+
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = line;
+  ctx.beginPath();
+  ctx.arc(x, y, size * 0.8, 0, Math.PI * 2);
+  ctx.moveTo(x, y + line / 2);
+  ctx.lineTo(x + size * 1.2, y + line / 2);
+  ctx.moveTo(x + line / 2, y);
+  ctx.lineTo(x + line / 2, y + size * 1.2);
+  ctx.stroke();
+
+  if (withText) {
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, textX, y + plateH / 2);
+  }
 }

@@ -3,7 +3,7 @@ import { placeEntries, rasterSize } from '../core/design';
 import { nativeRes, pitchMm, sizeMm } from '../core/screen';
 import type { Project, Screen } from '../core/types';
 import { fromMm } from '../core/units';
-import { drawScreenPattern, type PatternOptions } from './pattern';
+import { DEFAULT_FONT, drawOrigin, drawScreenPattern, type PatternOptions } from './pattern';
 
 export type JobKind = 'native' | 'design' | 'delivery';
 
@@ -65,6 +65,18 @@ function drawSlots(ctx: CanvasRenderingContext2D, px: number, width: number, hei
       ctx.fillRect(0, 0, s.w, s.h);
     } else drawScreenPattern(ctx, s.screen, s.w, s.h, o.pattern, px, s.caption);
     ctx.restore();
+
+    if (!matte && o.pattern.coordinates) {
+      // The origin mark sits on the region's top-left in raster space, whatever the rotation.
+      const w = s.rotated ? s.h : s.w;
+      const h = s.rotated ? s.w : s.h;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(s.x, s.y, w, h);
+      ctx.clip();
+      drawOrigin(ctx, s.x, s.y, w, h, px, o.pattern.fontFamily ?? DEFAULT_FONT);
+      ctx.restore();
+    }
   }
 }
 

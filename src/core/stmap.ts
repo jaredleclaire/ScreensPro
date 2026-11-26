@@ -21,14 +21,14 @@ export interface StMapOptions {
    */
   vOrigin: 'bottom' | 'top';
   /**
-   * 'centre': U = x / width with x measured to pixel centres (x + 0.5), so the
+   * 'center': U = x / width with x measured to pixel centers (x + 0.5), so the
    * image edges are 0 and 1. This is what Nuke's STMap expects.
-   * 'edge': the first pixel centre is 0 and the last is 1, U = x / (width - 1).
+   * 'edge': the first pixel center is 0 and the last is 1, U = x / (width - 1).
    */
-  normalise: 'centre' | 'edge';
+  normalize: 'center' | 'edge';
 }
 
-export const DEFAULT_STMAP: StMapOptions = { vOrigin: 'bottom', normalise: 'centre' };
+export const DEFAULT_STMAP: StMapOptions = { vOrigin: 'bottom', normalize: 'center' };
 
 export interface StMap extends Size {
   /** Size of the image the map samples from. */
@@ -42,7 +42,7 @@ const packedSize = (r: Region): Size => (r.rotated ? { width: r.dst.height, heig
 
 /**
  * Continuous source position for the output position (ox, oy), both measured
- * in pixels from the top-left corner (so a pixel centre is at +0.5).
+ * in pixels from the top-left corner (so a pixel center is at +0.5).
  *
  * A rotated region is turned 90 degrees clockwise in the delivery: the top
  * edge of the screen runs down the region's right-hand side.
@@ -65,7 +65,7 @@ export function stMap(layout: DeliveryLayout, direction: StMapDirection, o: StMa
   const toDelivery = direction === 'designToDelivery';
   const out = toDelivery ? layout.size : layout.designSize;
   const source = toDelivery ? layout.designSize : layout.size;
-  const norm = (v: number, n: number) => (o.normalise === 'centre' ? v / n : n > 1 ? (v - 0.5) / (n - 1) : 0);
+  const norm = (v: number, n: number) => (o.normalize === 'center' ? v / n : n > 1 ? (v - 0.5) / (n - 1) : 0);
 
   const fillRow = (y: number, [r, g, , a]: Float32Array[]) => {
     for (const region of layout.regions) {

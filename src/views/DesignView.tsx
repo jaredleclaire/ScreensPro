@@ -146,7 +146,7 @@ export function DesignView() {
           </label>
           <label className="inline">
             <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
-            Snap to edges and centres
+            Snap to edges and centers
           </label>
           <span className="spacer" />
           {issues.length > 0 ? <span className="warn-text">⚠ {issues.join(' · ')}</span> : <span className="muted">No layout problems</span>}

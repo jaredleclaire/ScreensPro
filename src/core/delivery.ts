@@ -1,5 +1,4 @@
 import { placeEntries, rasterSize, type Rect } from './design';
-import { groupMembers } from './groups';
 import { pack } from './pack';
 import { newId } from './project';
 import { nativeRes } from './screen';
@@ -25,32 +24,32 @@ export interface DeliveryLayout {
   designSize: Size;
   size: Size;
   regions: Region[];
-  /** Screens the delivery asks for that are not placed in its design raster. */
+  /** Every screen in the design raster, in raster order: what the delivery can choose from. */
+  candidates: Screen[];
+  /** Screens the delivery lists that are not placed in its design raster. */
   missing: Screen[];
   /** Share of the delivery raster covered by screens. */
   fill: number;
 }
 
 export function newDelivery(name: string, designRasterId: string): Delivery {
-  return { id: newId(), name, designRasterId, groupId: null, padding: 0, align: 1, allowRotation: false, defaultSource: 'scaled', overrides: {} };
+  return { id: newId(), name, designRasterId, screenIds: null, padding: 0, align: 1, allowRotation: false, defaultSource: 'scaled', overrides: {} };
 }
 
 /**
  * Pack a delivery. The layout is always derived from the design raster, the
- * group and the packing settings, so it never goes stale.
+ * chosen screens and the packing settings, so it never goes stale.
  * Returns null when the delivery's design raster no longer exists.
  */
 export function layoutDelivery(project: Project, delivery: Delivery): DeliveryLayout | null {
   const raster = project.designRasters.find((r) => r.id === delivery.designRasterId);
   if (!raster) return null;
 
-  const group = project.groups.find((g) => g.id === delivery.groupId);
-  const wanted = group ? groupMembers(project.screens, group) : project.screens;
-  const wantedIds = new Set(wanted.map((s) => s.id));
+  const wantedIds = delivery.screenIds && new Set(delivery.screenIds);
   const placed = placeEntries(raster, project.screens);
   const placedIds = new Set(placed.map((p) => p.id));
 
-  const included = placed.filter((p) => wantedIds.has(p.id));
+  const included = wantedIds ? placed.filter((p) => wantedIds.has(p.id)) : placed;
   const sized = included.map((p) => {
     const o = delivery.overrides[p.id] ?? {};
     const source = o.source ?? delivery.defaultSource;
@@ -74,10 +73,20 @@ export function layoutDelivery(project: Project, delivery: Delivery): DeliveryLa
     designSize: rasterSize(raster, placed),
     size: { width: result.width, height: result.height },
     regions,
-    // Only meaningful for a group: with "all screens" the design raster defines the set.
-    missing: group ? wanted.filter((s) => !placedIds.has(s.id)) : [],
+    candidates: placed.map((p) => p.screen),
+    missing: wantedIds ? project.screens.filter((s) => wantedIds.has(s.id) && !placedIds.has(s.id)) : [],
     fill: total > 0 ? regions.reduce((n, r) => n + r.dst.width * r.dst.height, 0) / total : 0,
   };
+}
+
+/**
+ * The delivery's screen list after including or excluding some screens. Collapses back to
+ * null ("every screen") once nothing in the design raster is left out.
+ */
+export function chooseScreens(layout: DeliveryLayout, ids: Iterable<string>): string[] | null {
+  const chosen = new Set(ids);
+  const list = layout.candidates.filter((s) => chosen.has(s.id)).map((s) => s.id);
+  return list.length === layout.candidates.length ? null : list;
 }
 
 const csvCell = (v: string | number) => (typeof v === 'number' ? String(v) : /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);

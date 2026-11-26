@@ -28,11 +28,11 @@ const show = (v: number, decimals?: number) =>
 export function NumberInput({ value, onCommit, min, integer, decimals, ariaLabel, className }: NumberInputProps) {
   const [draft, setDraft] = useState(show(value, decimals));
   useEffect(() => setDraft(show(value, decimals)), [value, decimals]);
-  const cancelled = useRef(false);
+  const canceled = useRef(false);
 
   const commit = () => {
-    if (cancelled.current) {
-      cancelled.current = false;
+    if (canceled.current) {
+      canceled.current = false;
       return setDraft(show(value, decimals));
     }
     let n = Number(draft);
@@ -54,7 +54,7 @@ export function NumberInput({ value, onCommit, min, integer, decimals, ariaLabel
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur();
         if (e.key === 'Escape') {
-          cancelled.current = true;
+          canceled.current = true;
           e.currentTarget.blur();
         }
       }}
@@ -74,10 +74,10 @@ interface TextInputProps {
 export function TextInput({ value, onCommit, ariaLabel, className, placeholder }: TextInputProps) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
-  const cancelled = useRef(false);
+  const canceled = useRef(false);
   const commit = () => {
-    if (cancelled.current) {
-      cancelled.current = false;
+    if (canceled.current) {
+      canceled.current = false;
       return setDraft(value);
     }
     if (draft !== value) onCommit(draft);
@@ -93,7 +93,7 @@ export function TextInput({ value, onCommit, ariaLabel, className, placeholder }
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur();
         if (e.key === 'Escape') {
-          cancelled.current = true;
+          canceled.current = true;
           e.currentTarget.blur();
         }
       }}

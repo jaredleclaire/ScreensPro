@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { snapMove, type Placed, type Positions } from '../core/design';
 import type { Size } from '../core/types';
+import { coordText, OriginMark } from './OriginMark';
 
 interface Props {
   /** Changes when a different raster is shown, which re-fits the view. */
@@ -176,12 +177,15 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
             const h = r.height * k;
             const chars = Math.floor((w - 12) / 6.6);
             const clip = (s: string) => (s.length <= chars ? s : chars > 3 ? `${s.slice(0, chars - 1)}…` : '');
+            // Top-left position, on its own line when there is room, otherwise after the name.
+            const coord = coordText(p.x, p.y);
+            const inline = h < 58 && `${r.screen.name}  ${coord}`.length <= chars;
             return (
               <g key={r.id} data-id={r.id} className={`entry${selected ? ' selected' : ''}${flagged.has(r.id) ? ' flagged' : ''}`}>
                 <rect x={p.x} y={p.y} width={r.width} height={r.height} fill={r.screen.color} fillOpacity={0.3} stroke={r.screen.color} vectorEffect="non-scaling-stroke" />
                 {h >= 22 && (
                   <text x={p.x + pad} y={p.y + pad + font * 0.85} fontSize={font} className="entry-name">
-                    {clip(r.screen.name)}
+                    {inline ? `${r.screen.name}  ${coord}` : clip(r.screen.name)}
                   </text>
                 )}
                 {h >= 40 && (
@@ -189,11 +193,12 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
                     {clip(`${r.width} × ${r.height}`)}
                   </text>
                 )}
-                {selected && h >= 58 && (
+                {h >= 58 && (
                   <text x={p.x + pad} y={p.y + pad + font * 3.45} fontSize={font} className="entry-size">
-                    {clip(`at ${p.x}, ${p.y}`)}
+                    {clip(coord)}
                   </text>
                 )}
+                {w >= 10 && h >= 10 && <OriginMark x={p.x} y={p.y} k={k} />}
               </g>
             );
           })}

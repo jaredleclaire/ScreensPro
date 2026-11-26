@@ -54,7 +54,7 @@ describe('mapPoint', () => {
 
 describe('stMap', () => {
   const layout: DeliveryLayout = {
-    rasterName: 'D', designSize: { width: 200, height: 100 }, size: { width: 60, height: 30 }, missing: [], fill: 0,
+    rasterName: 'D', designSize: { width: 200, height: 100 }, size: { width: 60, height: 30 }, candidates: [], missing: [], fill: 0,
     regions: [region({})],
   };
 
@@ -73,15 +73,15 @@ describe('stMap', () => {
     expect(px[4][3][47]).toBe(1);
     expect(px[4][3][48]).toBe(0);
   });
-  it('supports a top origin and edge-to-edge normalisation', () => {
-    const top = render(stMap(layout, 'designToDelivery', { vOrigin: 'top', normalise: 'centre' }));
+  it('supports a top origin and edge-to-edge normalization', () => {
+    const top = render(stMap(layout, 'designToDelivery', { vOrigin: 'top', normalize: 'center' }));
     expect(top[4][1][8]).toBeCloseTo(50.5 / 100, 6);
-    const edge = render(stMap(layout, 'designToDelivery', { vOrigin: 'top', normalise: 'edge' }));
+    const edge = render(stMap(layout, 'designToDelivery', { vOrigin: 'top', normalize: 'edge' }));
     expect(edge[4][0][8]).toBeCloseTo(100 / 199, 6);
     expect(edge[4][1][8]).toBeCloseTo(50 / 99, 6);
   });
   it('makes the reverse map at design size', () => {
-    const map = stMap(layout, 'deliveryToDesign', { vOrigin: 'top', normalise: 'centre' });
+    const map = stMap(layout, 'deliveryToDesign', { vOrigin: 'top', normalize: 'center' });
     expect([map.width, map.height]).toEqual([200, 100]);
     const px = render(map);
     expect(px[50][0][100]).toBeCloseTo(8.5 / 60, 6);

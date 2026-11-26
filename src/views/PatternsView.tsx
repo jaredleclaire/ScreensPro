@@ -19,6 +19,7 @@ const PATTERN_TOGGLES: { key: Exclude<keyof PatternOptions, 'fontFamily'>; label
   { key: 'guides', label: 'Diagonals, cross and circle' },
   { key: 'border', label: 'Edge outline' },
   { key: 'labels', label: 'Name and sizes' },
+  { key: 'coordinates', label: 'Origin mark and (x,y) in rasters' },
 ];
 
 export function PatternsView() {
@@ -109,7 +110,7 @@ export function PatternsView() {
               <input type="checkbox" checked={options.transparent} onChange={(e) => setOptions({ ...options, transparent: e.target.checked })} />
               Transparent around screens
             </label>
-            <span className="field-hint">Each screen uses its own colour, the same in every image, so mappings can be checked by eye.</span>
+            <span className="field-hint">Each screen uses its own color, the same in every image, so mappings can be checked by eye.</span>
           </fieldset>
 
           <Field label="Version" hint="Added to file names, for example _v01.">

@@ -14,7 +14,7 @@ export function nativeRes(s: Screen): Size {
     : { width: s.pxW, height: s.pxH };
 }
 
-/** Physical size in millimetres. */
+/** Physical size in millimeters. */
 export function sizeMm(s: Screen): Size {
   return s.kind === 'led'
     ? { width: s.tile.mmW * s.cols, height: s.tile.mmH * s.rows }
@@ -27,7 +27,7 @@ export function ppi(s: Screen): number {
   return mm > 0 ? nativeRes(s).width / (mm / MM_PER_UNIT.in) : 0;
 }
 
-/** Horizontal centre-to-centre pixel spacing in millimetres. */
+/** Horizontal center-to-center pixel spacing in millimeters. */
 export function pitchMm(s: Screen): number {
   const px = nativeRes(s).width;
   return px > 0 ? sizeMm(s).width / px : 0;
@@ -56,6 +56,11 @@ export function formatAspect({ width, height }: Size): string {
 export function sizeFromDiagonal(diagonalMm: number, res: Size): Size {
   const d = Math.hypot(res.width, res.height);
   return { width: (diagonalMm * res.width) / d, height: (diagonalMm * res.height) / d };
+}
+
+/** Every tag used by the given screens, sorted. */
+export function allTags(screens: Screen[]): string[] {
+  return [...new Set(screens.flatMap((s) => s.tags))].sort((a, b) => a.localeCompare(b));
 }
 
 /** Generic 500 mm cabinets by pixel pitch. Edit the tile fields for anything else. */

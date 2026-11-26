@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { demoProject, parseProject, serializeProject } from '../core/project';
-import type { Delivery, DesignRaster, Group, Project, ProjectSettings, Screen, SpecSheet } from '../core/types';
+import { keepDeliveries } from '../core/spec';
+import type { Delivery, DesignRaster, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
+import { loadModelData, saveModelData } from './modelStore';
 
 const STORAGE_KEY = 'screenspro.project';
 const HISTORY_LIMIT = 100;
@@ -21,12 +23,12 @@ type Action =
   | { type: 'addRaster'; raster: DesignRaster }
   | { type: 'replaceRaster'; raster: DesignRaster }
   | { type: 'deleteRaster'; id: string }
-  | { type: 'saveGroup'; group: Group }
-  | { type: 'deleteGroup'; id: string }
   | { type: 'saveDelivery'; delivery: Delivery }
   | { type: 'deleteDelivery'; id: string }
   | { type: 'saveSheet'; sheet: SpecSheet }
   | { type: 'deleteSheet'; id: string }
+  | { type: 'setModel'; model: SetModel | null }
+  | { type: 'hydrateModel'; data: string | null }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -56,10 +58,10 @@ function edit(project: Project, action: Action): Project {
       return {
         ...project,
         screens: project.screens.filter((s) => !gone.has(s.id)),
-        groups: project.groups.map((g) => ({ ...g, screenIds: g.screenIds.filter((id) => !gone.has(id)) })),
         designRasters: project.designRasters.map((r) => ({ ...r, entries: r.entries.filter((e) => !gone.has(e.screenId)) })),
         deliveries: project.deliveries.map((d) => ({
           ...d,
+          screenIds: d.screenIds && d.screenIds.filter((id) => !gone.has(id)),
           overrides: Object.fromEntries(Object.entries(d.overrides).filter(([id]) => !gone.has(id))),
         })),
       };
@@ -69,36 +71,30 @@ function edit(project: Project, action: Action): Project {
     case 'replaceRaster':
       return { ...project, designRasters: project.designRasters.map((r) => (r.id === action.raster.id ? action.raster : r)) };
     case 'deleteRaster': {
-      // Deliveries packed from the raster go with it, and their spec sheets with them.
+      // Deliveries packed from the raster go with it, and spec sheets left with no delivery go too.
       const deliveries = project.deliveries.filter((d) => d.designRasterId !== action.id);
       const kept = new Set(deliveries.map((d) => d.id));
       return {
         ...project,
         designRasters: project.designRasters.filter((r) => r.id !== action.id),
         deliveries,
-        specSheets: project.specSheets.filter((s) => kept.has(s.deliveryId)),
+        specSheets: keepDeliveries(project.specSheets, (id) => kept.has(id)),
       };
     }
-    case 'saveGroup':
-      return { ...project, groups: upsert(project.groups, action.group) };
-    case 'deleteGroup':
-      return {
-        ...project,
-        groups: project.groups.filter((g) => g.id !== action.id),
-        deliveries: project.deliveries.map((d) => (d.groupId === action.id ? { ...d, groupId: null } : d)),
-      };
     case 'saveDelivery':
       return { ...project, deliveries: upsert(project.deliveries, action.delivery) };
     case 'deleteDelivery':
       return {
         ...project,
         deliveries: project.deliveries.filter((d) => d.id !== action.id),
-        specSheets: project.specSheets.filter((s) => s.deliveryId !== action.id),
+        specSheets: keepDeliveries(project.specSheets, (id) => id !== action.id),
       };
     case 'saveSheet':
       return { ...project, specSheets: upsert(project.specSheets, action.sheet) };
     case 'deleteSheet':
       return { ...project, specSheets: project.specSheets.filter((s) => s.id !== action.id) };
+    case 'setModel':
+      return { ...project, model: action.model };
     default:
       return project;
   }
@@ -112,6 +108,12 @@ function reducer(state: State, action: Action): State {
   if (action.type === 'redo') {
     const [next, ...rest] = state.future;
     return next ? { project: next, past: [...state.past, state.project], future: rest } : state;
+  }
+  if (action.type === 'hydrateModel') {
+    // The autosaved model arriving from IndexedDB completes the load; it is not an edit to undo.
+    const { model } = state.project;
+    if (!model || model.data) return state;
+    return { ...state, project: { ...state.project, model: action.data ? { ...model, data: action.data } : null } };
   }
   const project = edit(state.project, action);
   if (project === state.project) return state;
@@ -138,13 +140,27 @@ const StoreContext = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
 
+  // The project autosaves to localStorage, which is too small for a set model.
+  // The model's data is kept in IndexedDB and rejoined on load.
+  const { model } = state.project;
+  const pending = model !== null && model.data === '';
+  useEffect(() => {
+    if (pending) loadModelData().then((data) => dispatch({ type: 'hydrateModel', data }));
+  }, [pending]);
+
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, serializeProject(state.project));
+      const light = model ? { ...state.project, model: { ...model, data: '' } } : state.project;
+      localStorage.setItem(STORAGE_KEY, serializeProject(light));
     } catch {
       // Storage full or blocked: the project still lives in memory and can be saved to a file.
     }
-  }, [state.project]);
+  }, [state.project, model]);
+
+  const data = model?.data ?? null;
+  useEffect(() => {
+    if (data !== '') saveModelData(data);
+  }, [data]);
 
   const store = useMemo(() => ({ ...state, dispatch }), [state]);
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

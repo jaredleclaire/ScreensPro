@@ -254,7 +254,7 @@ function EntryPanel({ raster, rect, setRaster, onSelect }: Props & { rect: Place
 
 const ALIGN: { edge: AlignEdge; label: string }[] = [
   { edge: 'left', label: 'Left' },
-  { edge: 'hcenter', label: 'Centre' },
+  { edge: 'hcenter', label: 'Center' },
   { edge: 'right', label: 'Right' },
   { edge: 'top', label: 'Top' },
   { edge: 'vcenter', label: 'Middle' },

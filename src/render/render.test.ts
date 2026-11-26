@@ -22,7 +22,7 @@ describe('pattern helpers', () => {
     expect(tileGrid(p.screens[4])).toEqual({ cols: 14, rows: 8 }); // 16:9 projection
     expect(tileGrid({ ...p.screens[4], pxW: 1080, pxH: 1920 } as typeof p.screens[4])).toEqual({ cols: 8, rows: 14 });
   });
-  it('parses colours', () => {
+  it('parses colors', () => {
     expect(parseHex('#3b82f6')).toEqual([59, 130, 246]);
     expect(parseHex('#fff')).toEqual([255, 255, 255]);
     expect(parseHex('rebeccapurple')).toEqual([128, 128, 128]);

@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { layoutDelivery, newDelivery, pixelMapCsv, type DeliveryLayout, type Region } from '../core/delivery';
+import { chooseScreens, layoutDelivery, newDelivery, pixelMapCsv, type DeliveryLayout, type Region } from '../core/delivery';
 import { encodeExr } from '../core/exr';
-import { allTags, groupMembers } from '../core/groups';
 import { newId } from '../core/project';
-import { KIND_LABEL } from '../core/screen';
+import { allTags, KIND_LABEL } from '../core/screen';
 import { DEFAULT_STMAP, stMap, type StMapDirection, type StMapOptions } from '../core/stmap';
-import type { Delivery, Group, ScreenKind, Size } from '../core/types';
+import type { Delivery, Screen, ScreenKind, Size } from '../core/types';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
 import { Field, NumberInput, TextInput } from '../ui/fields';
+import { coordText, OriginMark } from './OriginMark';
 import { fmtMegapixels, fmtPercent } from './rows';
 
 const KINDS: ScreenKind[] = ['led', 'projection', 'monitor'];
-const NEW_GROUP = '__new__';
 
 export function DeliveryView() {
   const { project, dispatch } = useStore();
@@ -43,7 +42,7 @@ export function DeliveryView() {
     return (
       <div className="empty-state">
         <h2>No deliveries yet</h2>
-        <p>A delivery repacks a design raster as tightly as possible, for all of its screens or for a group such as stage screens only.</p>
+        <p>A delivery repacks a design raster as tightly as possible, for all of its screens or only the ones you pick, such as the stage screens.</p>
         <button type="button" className="primary" onClick={create}>
           Create delivery
         </button>
@@ -52,7 +51,6 @@ export function DeliveryView() {
   }
 
   const save = (patch: Partial<Delivery>) => dispatch({ type: 'saveDelivery', delivery: { ...delivery, ...patch } });
-  const group = project.groups.find((g) => g.id === delivery.groupId) ?? null;
 
   const setOverride = (id: string, patch: { source?: 'scaled' | 'native' | undefined; lockRotation?: boolean }) => {
     const next = { ...delivery.overrides[id], ...patch };
@@ -63,15 +61,13 @@ export function DeliveryView() {
     save({ overrides });
   };
 
-  const pickGroup = (value: string) => {
-    if (value === NEW_GROUP) {
-      const names = new Set(project.groups.map((g) => g.name));
-      let name = 'Group';
-      for (let n = 2; names.has(name); n++) name = `Group ${n}`;
-      const g: Group = { id: newId(), name, screenIds: [], rule: { kinds: [], tags: [] } };
-      dispatch({ type: 'saveGroup', group: g });
-      save({ groupId: g.id });
-    } else save({ groupId: value || null });
+  const duplicate = () => {
+    const names = new Set(project.deliveries.map((d) => d.name));
+    let name = `${delivery.name} copy`;
+    for (let n = 2; names.has(name); n++) name = `${delivery.name} copy ${n}`;
+    const copy: Delivery = { ...delivery, id: newId(), name };
+    dispatch({ type: 'saveDelivery', delivery: copy });
+    setDeliveryId(copy.id);
   };
 
   const total = layout.size.width * layout.size.height;
@@ -104,18 +100,7 @@ export function DeliveryView() {
               ))}
             </select>
           </Field>
-          <Field label="Screens">
-            <select value={delivery.groupId ?? ''} onChange={(e) => pickGroup(e.target.value)}>
-              <option value="">All screens in the design raster</option>
-              {project.groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  Group: {g.name}
-                </option>
-              ))}
-              <option value={NEW_GROUP}>New group…</option>
-            </select>
-          </Field>
-          {group && <GroupEditor group={group} />}
+          <ScreenPicker delivery={delivery} layout={layout} onChange={(screenIds) => save({ screenIds })} />
 
           <fieldset>
             <legend>Packing</legend>
@@ -141,6 +126,9 @@ export function DeliveryView() {
 
           <StMapExport layout={layout} name={delivery.name} />
 
+          <button type="button" onClick={duplicate}>
+            Duplicate delivery
+          </button>
           <button
             type="button"
             className="danger"
@@ -169,11 +157,11 @@ export function DeliveryView() {
         </div>
         {layout.missing.length > 0 && (
           <div className="notice" role="status">
-            ⚠ Not in the design raster, so left out: {layout.missing.map((s) => s.name).join(', ')}
+            ⚠ Chosen for this delivery but not in the design raster, so left out: {layout.missing.map((s) => s.name).join(', ')}
           </div>
         )}
         {layout.regions.length === 0 ? (
-          <p className="empty">This delivery has no screens. {group ? 'Its group matches nothing placed in the design raster.' : 'The design raster is empty.'}</p>
+          <p className="empty">This delivery has no screens. {layout.candidates.length ? 'Tick the screens to include in the panel on the left.' : 'The design raster is empty.'}</p>
         ) : (
           <>
             <Preview layout={layout} name={delivery.name} activeId={activeId} onActive={setActiveId} />
@@ -224,9 +212,9 @@ function StMapExport({ layout, name }: { layout: DeliveryLayout; name: string })
         </select>
       </Field>
       <Field label="0 to 1 spans">
-        <select value={options.normalise} onChange={(e) => setOptions({ ...options, normalise: e.target.value as StMapOptions['normalise'] })}>
-          <option value="centre">Image edges (Nuke STMap)</option>
-          <option value="edge">First to last pixel centre</option>
+        <select value={options.normalize} onChange={(e) => setOptions({ ...options, normalize: e.target.value as StMapOptions['normalize'] })}>
+          <option value="center">Image edges (Nuke STMap)</option>
+          <option value="edge">First to last pixel center</option>
         </select>
       </Field>
       {DIRECTIONS.map((d) => (
@@ -282,12 +270,15 @@ function Preview({ layout, name, activeId, onActive }: { layout: DeliveryLayout;
               const chars = Math.floor((width * k - 12) / 6.6);
               const clip = (s: string) => (s.length <= chars ? s : chars > 3 ? `${s.slice(0, chars - 1)}…` : '');
               const h = height * k;
+              const title = `${r.rotated ? '↻ ' : ''}${r.screen.name}`;
+              const coord = coordText(x, y);
+              const inline = h < 58 && `${title}  ${coord}`.length <= chars;
               return (
                 <g key={r.id} className={`entry static${r.id === activeId ? ' selected' : ''}`} onPointerEnter={() => onActive(r.id)} onPointerLeave={() => onActive(null)}>
                   <rect x={x} y={y} width={width} height={height} fill={r.screen.color} fillOpacity={0.3} stroke={r.screen.color} vectorEffect="non-scaling-stroke" />
                   {h >= 22 && (
                     <text x={x + pad} y={y + pad + font * 0.85} fontSize={font} className="entry-name">
-                      {clip(`${r.rotated ? '↻ ' : ''}${r.screen.name}`)}
+                      {inline ? `${title}  ${coord}` : clip(title)}
                     </text>
                   )}
                   {h >= 40 && (
@@ -295,6 +286,12 @@ function Preview({ layout, name, activeId, onActive }: { layout: DeliveryLayout;
                       {clip(`${width} × ${height}`)}
                     </text>
                   )}
+                  {h >= 58 && (
+                    <text x={x + pad} y={y + pad + font * 3.45} fontSize={font} className="entry-size">
+                      {clip(coord)}
+                    </text>
+                  )}
+                  {width * k >= 10 && h >= 10 && <OriginMark x={x} y={y} k={k} />}
                 </g>
               );
             })}
@@ -376,81 +373,66 @@ function PixelMap({ layout, delivery, activeId, onActive, setOverride }: PixelMa
   );
 }
 
-// ---------------------------------------------------------------- groups
+// ---------------------------------------------------------------- screens
 
-function GroupEditor({ group }: { group: Group }) {
-  const { project, dispatch } = useStore();
-  const save = (patch: Partial<Group>) => dispatch({ type: 'saveGroup', group: { ...group, ...patch } });
-  const members = groupMembers(project.screens, group);
-  const memberIds = new Set(members.map((s) => s.id));
-  const tags = allTags(project.screens);
-  const rule = group.rule;
-  const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+/** Which of the design raster's screens the delivery includes. */
+function ScreenPicker({ delivery, layout, onChange }: { delivery: Delivery; layout: DeliveryLayout; onChange: (screenIds: string[] | null) => void }) {
+  const { candidates } = layout;
+  const included = new Set(layout.regions.map((r) => r.id));
+  const set = (ids: Iterable<string>) => onChange(chooseScreens(layout, ids));
+  const toggle = (id: string) => {
+    const next = new Set(included);
+    if (!next.delete(id)) next.add(id);
+    set(next);
+  };
+  const only = (match: (s: Screen) => boolean) => set(candidates.filter(match).map((s) => s.id));
+  const kinds = KINDS.filter((k) => candidates.some((s) => s.kind === k));
+  const tags = allTags(candidates);
 
   return (
     <fieldset>
-      <legend>Group</legend>
-      <Field label="Name">
-        <TextInput value={group.name} onCommit={(name) => save({ name })} />
-      </Field>
-      <div className="segmented" role="group" aria-label="How the group picks screens">
-        <button type="button" aria-pressed={!!rule} onClick={() => !rule && save({ rule: { kinds: [], tags: [] } })}>
-          By rule
-        </button>
-        <button type="button" aria-pressed={!rule} onClick={() => rule && save({ rule: null, screenIds: [...memberIds] })}>
-          By hand
-        </button>
-      </div>
-
-      {rule ? (
-        <>
-          <div className="field">
-            <span className="field-label">Types {rule.kinds.length === 0 && '(any)'}</span>
-            <div className="chips wrap">
-              {KINDS.map((k) => (
-                <button key={k} type="button" className="chip" aria-pressed={rule.kinds.includes(k)} onClick={() => save({ rule: { ...rule, kinds: toggle(rule.kinds, k) } })}>
+      <legend>Screens</legend>
+      <ul className="pick-list">
+        {candidates.map((s) => (
+          <li key={s.id}>
+            <label className="check">
+              <input type="checkbox" checked={included.has(s.id)} onChange={() => toggle(s.id)} />
+              <span className="swatch" style={{ background: s.color }} />
+              {s.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {candidates.length === 0 && <span className="field-hint">The design raster has no screens yet. Add them on the Design tab.</span>}
+      <span className="field-hint">
+        {delivery.screenIds === null
+          ? 'All screens. Screens added to the design raster later are included automatically.'
+          : `${included.size} of ${candidates.length} screens. Screens added to the design raster later start unticked.`}
+      </span>
+      {candidates.length > 1 && (
+        <div className="field">
+          <span className="field-label">Select only</span>
+          <div className="chips wrap">
+            <button type="button" className="chip" onClick={() => onChange(null)}>
+              All
+            </button>
+            <button type="button" className="chip" onClick={() => onChange([])}>
+              None
+            </button>
+            {kinds.length > 1 &&
+              kinds.map((k) => (
+                <button key={k} type="button" className="chip" onClick={() => only((s) => s.kind === k)}>
                   {KIND_LABEL[k]}
                 </button>
               ))}
-            </div>
+            {tags.map((t) => (
+              <button key={t} type="button" className="chip" onClick={() => only((s) => s.tags.includes(t))}>
+                {t}
+              </button>
+            ))}
           </div>
-          <div className="field">
-            <span className="field-label">Tags {rule.tags.length === 0 && '(any)'}</span>
-            {tags.length ? (
-              <div className="chips wrap">
-                {tags.map((t) => (
-                  <button key={t} type="button" className="chip" aria-pressed={rule.tags.includes(t)} onClick={() => save({ rule: { ...rule, tags: toggle(rule.tags, t) } })}>
-                    {t}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span className="field-hint">No tags yet. Add tags to screens on the Screens tab.</span>
-            )}
-          </div>
-          <span className="field-hint">
-            Matches {members.length} of {project.screens.length} screens{members.length ? `: ${members.map((s) => s.name).join(', ')}` : ''}.
-          </span>
-        </>
-      ) : (
-        <ul className="pick-list">
-          {project.screens.map((s) => (
-            <li key={s.id}>
-              <label className="check">
-                <input type="checkbox" checked={memberIds.has(s.id)} onChange={() => save({ screenIds: toggle(group.screenIds, s.id) })} />
-                <span className="swatch" style={{ background: s.color }} />
-                {s.name}
-              </label>
-            </li>
-          ))}
-        </ul>
+        </div>
       )}
-      <div className="row-between">
-        <span className="field-hint">Groups are shared by every delivery.</span>
-        <button type="button" className="link danger" onClick={() => dispatch({ type: 'deleteGroup', id: group.id })}>
-          Delete group
-        </button>
-      </div>
     </fieldset>
   );
 }

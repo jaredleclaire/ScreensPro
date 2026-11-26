@@ -1,0 +1,388 @@
+import { useEffect, useRef } from 'react';
+import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
+import type { Rect } from '../core/design';
+import { sceneFor } from '../core/scene';
+import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
+import { blockPrints, designSections, filledFields, screensInUse, specFacts, type DesignSection } from '../core/spec';
+import type { Delivery, DesignRaster, Project, Screen, Size, SpecBlock, SpecSheet } from '../core/types';
+import { mountViewer, type ViewerScene } from '../viewer/viewer.js';
+import { coordText, OriginMark } from './OriginMark';
+import { fmtRes, fmtSize } from './rows';
+
+export type TextBlock = Extract<SpecBlock, { kind: 'text' }>;
+
+/** A delivery the sheet documents. `layout` is null while the delivery has no screens. */
+export interface Template {
+  delivery: Delivery;
+  raster: DesignRaster;
+  layout: DeliveryLayout | null;
+}
+
+export function sheetTemplates(project: Project, sheet: SpecSheet): Template[] {
+  return sheet.deliveryIds.flatMap((id) => {
+    const delivery = project.deliveries.find((d) => d.id === id);
+    const raster = delivery && project.designRasters.find((r) => r.id === delivery.designRasterId);
+    return delivery && raster ? [{ delivery, raster, layout: layoutDelivery(project, delivery) }] : [];
+  });
+}
+
+/** Screens the sheet's templates use, and the 3D scene made from the ones that have a position. */
+export function sheetScene(project: Project, sheet: SpecSheet) {
+  const templates = sheetTemplates(project, sheet);
+  const rows = screensInUse(templates.flatMap((t) => (t.layout ? [{ name: t.delivery.name, layout: t.layout }] : [])));
+  return { templates, rows, ...sceneFor(rows.map((r) => r.screen), project.model) };
+}
+
+/**
+ * The printed page. Rendered live in the app and to static markup for the HTML export,
+ * so it must not depend on the store or on anything outside sheet.css.
+ */
+export function SpecDocument({ project, sheet }: { project: Project; sheet: SpecSheet }) {
+  const { templates, rows, scene, unplaced } = sheetScene(project, sheet);
+  const only = templates.length === 1 ? templates[0] : null;
+  const designs = designSections(project, templates);
+  const prints = (b: SpecBlock) => blockPrints(b) && (b.kind !== 'viewer' || scene.screens.length > 0 || !!scene.model);
+  return (
+        <article className="sheet">
+          <header className="sheet-head">
+            <div>
+              <p className="sheet-project">{project.name}</p>
+              <h1>{sheet.title}</h1>
+            </div>
+            <p className="sheet-delivery">
+              {only ? only.delivery.name : `${templates.length} deliveries`}
+              {only?.layout && (
+                <>
+                  <br />
+                  <strong>
+                    {only.layout.size.width} × {only.layout.size.height}
+                  </strong>
+                </>
+              )}
+            </p>
+          </header>
+
+          {sheet.blocks.filter(prints).map((b) => (
+            <section key={b.id}>
+              {b.kind === 'text' && <TextSection block={b} />}
+              {b.kind === 'screens' && <ScreensSection title={b.title} rows={rows} showUse={templates.length > 1} unit={project.settings.displayUnit} />}
+              {b.kind === 'viewer' && <ViewerSection title={b.title} scene={scene} unplaced={unplaced} />}
+              {b.kind === 'designs' && <DesignsSection title={b.title} designs={designs} showUse={templates.length > 1} />}
+              {b.kind === 'templates' && <TemplatesSection title={b.title} templates={templates} designs={designs} show={sheet.show} />}
+            </section>
+          ))}
+        </article>
+  );
+}
+
+/** Mount point for the 3D viewer. Static markup is just the empty div, which the export fills in. */
+function Viewer3D({ scene }: { scene: ViewerScene }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const screens = JSON.stringify(scene.screens);
+  const { model } = scene;
+  useEffect(() => {
+    const viewer = mountViewer(ref.current!, { screens: JSON.parse(screens), model });
+    return () => viewer.destroy();
+  }, [screens, model]);
+  return <div ref={ref} className="viewer keep" data-viewer />;
+}
+
+function ViewerSection({ title, scene, unplaced }: { title: string; scene: ViewerScene; unplaced: number }) {
+  return (
+    <>
+      <h2>
+        {title} {!scene.model && <span>1 m floor grid</span>}
+      </h2>
+      <Viewer3D scene={scene} />
+      <p className="sheet-caption">
+        <span className="viewer-help">Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom. </span>
+        {unplaced > 0 && `${unplaced} ${unplaced === 1 ? 'screen has' : 'screens have'} no position and ${unplaced === 1 ? 'is' : 'are'} not shown.`}
+      </p>
+    </>
+  );
+}
+
+function Facts({ rows }: { rows: { label: string; value: string }[] }) {
+  if (!rows.length) return null;
+  return (
+    <dl className="sheet-facts">
+      {rows.map((f, i) => (
+        <div key={i}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function TextSection({ block }: { block: TextBlock }) {
+  return (
+    <>
+      <h2>{block.title}</h2>
+      <Facts rows={filledFields(block.fields)} />
+      {block.body.trim() && <p className="sheet-notes">{block.body}</p>}
+    </>
+  );
+}
+
+function ScreensSection({ title, rows, showUse, unit }: { title: string; rows: ReturnType<typeof screensInUse>; showUse: boolean; unit: Project['settings']['displayUnit'] }) {
+  return (
+    <>
+      <h2>
+        {title} <span>{rows.length} in use</span>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Screen</th>
+            <th>Type</th>
+            <th className="num">Native</th>
+            <th className="num">Aspect</th>
+            <th className="num">Physical Size</th>
+            <th className="num">Pitch</th>
+            {showUse && <th>Deliveries</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ screen, usedIn }) => (
+            <tr key={screen.id}>
+              <td>
+                <span className="swatch" style={{ background: screen.color }} />
+                {screen.name}
+              </td>
+              <td>{KIND_LABEL[screen.kind]}</td>
+              <td className="num">{fmtRes(nativeRes(screen))}</td>
+              <td className="num">{formatAspect(nativeRes(screen))}</td>
+              <td className="num">{fmtSize(sizeMm(screen), unit)}</td>
+              <td className="num">{pitchMm(screen).toFixed(2)} mm</td>
+              {showUse && <td>{usedIn.join(', ')}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+/** Each design raster once, in full: the layout content is made in. */
+function DesignsSection({ title, designs, showUse }: { title: string; designs: DesignSection[]; showUse: boolean }) {
+  return (
+    <>
+      <h2>{title}</h2>
+      {designs.map(({ raster, size, placed, numbers, usedIn }) => (
+        <div key={raster.id} className="sheet-template">
+          <h3>
+            {raster.name} <span>{fmtRes(size)}</span>
+          </h3>
+          <Facts
+            rows={[
+              { label: 'Design Raster', value: `${size.width} × ${size.height} px · ${formatAspect(size)}` },
+              { label: 'Pixel Density', value: `${raster.density} px/${raster.unit}` },
+              { label: 'Screens', value: String(placed.length) },
+            ]}
+          />
+          {placed.length === 0 ? (
+            <p className="sheet-caption">This design raster has no screens yet.</p>
+          ) : (
+            <>
+              <div className="keep">
+                <Diagram size={size} items={placed.map((p) => ({ n: numbers.get(p.id)!, screen: p.screen, rect: p, rotated: false }))} />
+                <p className="sheet-caption">
+                  Screens are shown at {raster.density} px/{raster.unit}, so each takes up its true share of the picture.
+                </p>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Screen</th>
+                    <th className="num">X</th>
+                    <th className="num">Y</th>
+                    <th className="num">W</th>
+                    <th className="num">H</th>
+                    {showUse && <th>Delivered In</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {placed.map((p) => (
+                    <tr key={p.id}>
+                      <td>{numbers.get(p.id)}</td>
+                      <td>
+                        <span className="swatch" style={{ background: p.screen.color }} />
+                        {p.screen.name}
+                      </td>
+                      <td className="num">{p.x}</td>
+                      <td className="num">{p.y}</td>
+                      <td className="num">{p.width}</td>
+                      <td className="num">{p.height}</td>
+                      {showUse && <td>{usedIn.get(p.id)!.join(', ') || '—'}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Each delivery: the packed raster files are delivered in, and where every screen lands in it. */
+function TemplatesSection({ title, templates, designs, show }: { title: string; templates: Template[]; designs: DesignSection[]; show: SpecSheet['show'] }) {
+  return (
+    <>
+      <h2>{title}</h2>
+      {templates.length > 1 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Delivery</th>
+              <th>Design Raster</th>
+              <th className="num">Delivery Raster</th>
+              <th className="num">Aspect</th>
+              <th className="num">Screens</th>
+            </tr>
+          </thead>
+          <tbody>
+            {templates.map(({ delivery, raster, layout }) => (
+              <tr key={delivery.id}>
+                <td>{delivery.name}</td>
+                <td>{raster.name}</td>
+                <td className="num">{layout ? fmtRes(layout.size) : '—'}</td>
+                <td className="num">{layout ? formatAspect(layout.size) : '—'}</td>
+                <td className="num">{layout ? layout.regions.length : 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {templates.map(({ delivery, raster, layout }) => {
+        // Screens keep the numbers they have in their design raster.
+        const numbers = designs.find((d) => d.raster.id === raster.id)?.numbers ?? new Map<string, number>();
+        const hasScreens = layout && layout.regions.length > 0;
+        return (
+          <div key={delivery.id} className="sheet-template">
+            <h3>
+              {delivery.name} {hasScreens && <span>{fmtRes(layout.size)}</span>}
+            </h3>
+            {!hasScreens && <p className="sheet-caption">This delivery has no screens yet.</p>}
+            {hasScreens && (
+              <>
+                <Facts rows={specFacts(layout, delivery)} />
+                {show.deliveryDiagram && (
+                  <div className="keep">
+                    <Diagram size={layout.size} items={layout.regions.map((r) => ({ n: numbers.get(r.id) ?? 0, screen: r.screen, rect: r.dst, rotated: r.rotated }))} />
+                    {layout.regions.some((r) => r.rotated) && <p className="sheet-caption">↻ marks screens turned 90° clockwise: the top of the screen runs down the right-hand side of its region.</p>}
+                  </div>
+                )}
+                {show.pixelMap && <PixelMapTable layout={layout} numbers={numbers} />}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function PixelMapTable({ layout, numbers }: { layout: DeliveryLayout; numbers: Map<string, number> }) {
+  const cell = (r: Rect) => (
+    <>
+      <td className="num">{r.x}</td>
+      <td className="num">{r.y}</td>
+      <td className="num">{r.width}</td>
+      <td className="num">{r.height}</td>
+    </>
+  );
+  return (
+    <section>
+      <h4>Pixel Map</h4>
+      <table className="pixel-table">
+        <thead>
+          <tr>
+            <th rowSpan={2}>#</th>
+            <th rowSpan={2}>Screen</th>
+            <th colSpan={4} className="group">
+              In Design Raster
+            </th>
+            <th colSpan={4} className="group">
+              In Delivery Raster
+            </th>
+            <th rowSpan={2}>Notes</th>
+          </tr>
+          <tr>
+            {['X', 'Y', 'W', 'H', 'X', 'Y', 'W', 'H'].map((h, i) => (
+              <th key={i} className="num">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {layout.regions.map((r, i) => (
+            <tr key={r.id}>
+              <td>{numbers.get(r.id) ?? i + 1}</td>
+              <td>
+                <span className="swatch" style={{ background: r.screen.color }} />
+                {r.screen.name}
+              </td>
+              {cell(r.src)}
+              {cell(r.dst)}
+              <td>{[r.rotated && '↻ 90° clockwise', r.source === 'native' && 'native resolution'].filter(Boolean).join(', ')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+const DIAGRAM_W = 700;
+const DIAGRAM_H = 340;
+
+/**
+ * Raster outline with numbered screens. Names are added where they fit; the tables carry the rest.
+ * Each screen has a mark on its origin (top-left corner) and, where there is room, its (x,y) position.
+ */
+function Diagram({ size, items }: { size: Size; items: { n: number; screen: Screen; rect: Rect; rotated: boolean }[] }) {
+  const k = Math.min(DIAGRAM_W / size.width, DIAGRAM_H / size.height);
+  const font = 11 / k;
+  const small = 8 / k;
+  return (
+    <>
+    <svg className="sheet-diagram" width={size.width * k} height={size.height * k} viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-label="Raster layout with numbered screens">
+      <rect className="diagram-bg" width={size.width} height={size.height} vectorEffect="non-scaling-stroke" />
+      {items.map(({ n, screen, rect, rotated }) => {
+        const w = rect.width * k;
+        const h = rect.height * k;
+        const tag = `${n}${rotated ? ' ↻' : ''}`;
+        const full = `${tag}  ${screen.name}`;
+        const fits = (s: string) => s.length * 6.2 + 8 <= w;
+        const text = h < 13 ? '' : fits(full) ? full : fits(tag) ? tag : fits(String(n)) ? String(n) : '';
+        // Coordinates sit in the top-left corner, clear of the centered label.
+        const coord = coordText(rect.x, rect.y);
+        const showCoord = h >= 34 && coord.length * 4.9 + 12 <= w;
+        return (
+          <g key={screen.id}>
+            <rect x={rect.x} y={rect.y} width={rect.width} height={rect.height} fill={screen.color} fillOpacity={0.35} stroke={screen.color} vectorEffect="non-scaling-stroke" />
+            {text && (
+              <text x={rect.x + rect.width / 2} y={rect.y + rect.height / 2} fontSize={font} textAnchor="middle" dominantBaseline="central">
+                {text}
+              </text>
+            )}
+            {showCoord && (
+              <text className="diagram-coord" x={rect.x + 6 / k} y={rect.y + 11 / k} fontSize={small}>
+                {coord}
+              </text>
+            )}
+            <OriginMark x={rect.x} y={rect.y} k={k * 1.4} />
+          </g>
+        );
+      })}
+    </svg>
+    <p className="sheet-caption">Each screen is marked at its origin. (x,y) is its top-left corner, in pixels from the top-left corner of the raster.</p>
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutDelivery, newDelivery, pixelMapCsv } from './delivery';
+import { chooseScreens, layoutDelivery, newDelivery, pixelMapCsv } from './delivery';
 import { addScreens, newDesignRaster } from './design';
 import { emptyProject, parseProject, serializeProject } from './project';
 import type { FixedScreen, Project } from './types';
@@ -14,7 +14,6 @@ function fixture(): Project {
   p.settings = { ...p.settings, density: 10, unit: 'cm', roundToEven: false };
   p.screens = [screen('a', 300, 150, ['stage']), screen('b', 100, 200, ['stage']), screen('c', 300, 50)];
   p.designRasters = [addScreens(newDesignRaster('Design', p.settings), p.screens, ['a', 'b', 'c'], 0)];
-  p.groups = [{ id: 'g', name: 'Stage', screenIds: [], rule: { kinds: [], tags: ['stage'] } }];
   return p;
 }
 
@@ -32,12 +31,32 @@ describe('delivery', () => {
     expect(b.source).toBe('scaled');
   });
 
-  it('restricts to a group and reports group members missing from the raster', () => {
+  it('restricts to its chosen screens and reports chosen screens missing from the raster', () => {
     const p = fixture();
     p.screens.push(screen('d', 100, 100, ['stage']));
-    const l = layoutDelivery(p, { ...newDelivery('Stage', p.designRasters[0].id), groupId: 'g' })!;
+    const l = layoutDelivery(p, { ...newDelivery('Stage', p.designRasters[0].id), screenIds: ['a', 'b', 'd'] })!;
     expect(l.regions.map((r) => r.id)).toEqual(['a', 'b']);
+    expect(l.candidates.map((s) => s.id)).toEqual(['a', 'b', 'c']);
     expect(l.missing.map((s) => s.id)).toEqual(['d']);
+    expect(layoutDelivery(p, { ...newDelivery('None', p.designRasters[0].id), screenIds: [] })!.regions).toEqual([]);
+  });
+
+  it('keeps a screen list until every screen is back in, then means "all screens" again', () => {
+    const p = fixture();
+    const l = layoutDelivery(p, newDelivery('All', p.designRasters[0].id))!;
+    expect(chooseScreens(l, ['c', 'a'])).toEqual(['a', 'c']);
+    expect(chooseScreens(l, ['a', 'b', 'c'])).toBeNull();
+    expect(chooseScreens(l, ['a', 'ghost'])).toEqual(['a']);
+    expect(chooseScreens(l, [])).toEqual([]);
+  });
+
+  it('includes screens added later only while the delivery means "all screens"', () => {
+    const p = fixture();
+    const id = p.designRasters[0].id;
+    p.screens.push(screen('d', 100, 100));
+    p.designRasters = [addScreens(p.designRasters[0], p.screens, ['d'], 0)];
+    expect(layoutDelivery(p, newDelivery('All', id))!.regions.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(layoutDelivery(p, { ...newDelivery('Some', id), screenIds: ['a', 'b'] })!.regions.map((r) => r.id)).toEqual(['a', 'b']);
   });
 
   it('packs at native resolution by default or per screen', () => {
@@ -90,14 +109,32 @@ describe('delivery', () => {
     const p = fixture();
     const id = p.designRasters[0].id;
     p.deliveries = [
-      { ...newDelivery('Keep', id), groupId: 'g', padding: 8, align: 2, allowRotation: true, defaultSource: 'native', overrides: { a: { source: 'scaled', lockRotation: true } } },
+      { ...newDelivery('Keep', id), screenIds: ['a', 'b'], padding: 8, align: 2, allowRotation: true, defaultSource: 'native', overrides: { a: { source: 'scaled', lockRotation: true } } },
     ];
     expect(parseProject(serializeProject(p))).toEqual(p);
 
-    p.deliveries.push({ ...newDelivery('Orphan', 'gone') }, { ...newDelivery('Bad group', id), groupId: 'gone', overrides: { ghost: { source: 'native' } } });
+    p.deliveries.push({ ...newDelivery('Orphan', 'gone') }, { ...newDelivery('Stale', id), screenIds: ['a', 'ghost'], overrides: { ghost: { source: 'native' } } });
     const loaded = parseProject(serializeProject(p));
-    expect(loaded.deliveries.map((d) => d.name)).toEqual(['Keep', 'Bad group']);
-    expect(loaded.deliveries[1].groupId).toBeNull();
+    expect(loaded.deliveries.map((d) => d.name)).toEqual(['Keep', 'Stale']);
+    expect(loaded.deliveries[1].screenIds).toEqual(['a']);
     expect(loaded.deliveries[1].overrides).toEqual({});
+  });
+
+  it('turns the shared groups of older projects into a screen list on each delivery', () => {
+    const p = fixture();
+    const id = p.designRasters[0].id;
+    const raw = JSON.parse(serializeProject(p));
+    raw.groups = [
+      { id: 'rule', name: 'Stage', screenIds: [], rule: { kinds: [], tags: ['stage'] } },
+      { id: 'hand', name: 'Picked', screenIds: ['c', 'ghost'], rule: null },
+    ];
+    const old = (name: string, groupId: string | null) => {
+      const { screenIds: _, ...rest } = newDelivery(name, id);
+      return { ...rest, groupId };
+    };
+    raw.deliveries = [old('All', null), old('Stage', 'rule'), old('Picked', 'hand'), old('Lost', 'gone')];
+    const loaded = parseProject(JSON.stringify(raw));
+    expect(loaded.deliveries.map((d) => d.screenIds)).toEqual([null, ['a', 'b'], ['c'], null]);
+    expect('groups' in loaded).toBe(false);
   });
 });

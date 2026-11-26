@@ -79,7 +79,7 @@ export function arrangeRow(rects: (Rect & { id: string })[], gap: number, origin
 
 export type AlignEdge = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
-/** Align rectangles to an edge or centre line of their shared bounding box. */
+/** Align rectangles to an edge or center line of their shared bounding box. */
 export function alignRects(rects: (Rect & { id: string })[], edge: AlignEdge): Positions {
   const out: Positions = new Map();
   if (!rects.length) return out;
@@ -131,8 +131,8 @@ export interface SnapResult {
 
 /**
  * Adjust a drag offset when, within `threshold` pixels, an edge of a moving
- * rectangle meets an edge of a stationary one, or a centre meets a centre.
- * `frame` is the raster itself: its borders and centre lines are targets too.
+ * rectangle meets an edge of a stationary one, or a center meets a center.
+ * `frame` is the raster itself: its borders and center lines are targets too.
  * The closest match on each axis wins.
  */
 export function snapMove(moving: Rect[], others: Rect[], dx: number, dy: number, threshold: number, frame?: Size): SnapResult {

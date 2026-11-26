@@ -1,7 +1,7 @@
 export const UNITS = ['mm', 'cm', 'm', 'in', 'ft'] as const;
 export type Unit = (typeof UNITS)[number];
 
-/** All physical dimensions in a project are stored in millimetres. */
+/** All physical dimensions in a project are stored in millimeters. */
 export const MM_PER_UNIT: Record<Unit, number> = {
   mm: 1,
   cm: 10,

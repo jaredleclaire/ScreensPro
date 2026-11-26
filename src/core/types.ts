@@ -17,13 +17,33 @@ export interface LedTile {
   mmH: number;
 }
 
+/**
+ * Where a screen sits in the venue. Positions are millimeters from a shared origin
+ * and locate the center of the screen's bottom edge; rotations are degrees.
+ * +X is to the audience's right, +Y is up, +Z is toward the audience. With no
+ * rotation a screen faces the audience.
+ */
+export interface Placement {
+  x: number;
+  y: number;
+  z: number;
+  /** Tilt, about the screen's bottom edge. */
+  rotX: number;
+  /** Pan: positive turns the face toward +X. */
+  rotY: number;
+  /** Roll. */
+  rotZ: number;
+}
+
 interface ScreenBase {
   id: string;
   name: string;
   tags: string[];
-  /** Identifying colour, shared by every raster and pattern the screen appears in. */
+  /** Identifying color, shared by every raster and pattern the screen appears in. */
   color: string;
   notes: string;
+  /** Omitted until the screen has been placed; unplaced screens are left out of 3D views. */
+  placement?: Placement;
 }
 
 /** LED wall: resolution and physical size are derived from tile spec x tile count. */
@@ -72,26 +92,6 @@ export interface ScaleContext {
   roundToEven: boolean;
 }
 
-// ---------------------------------------------------------------- groups
-
-/**
- * A virtual set of screens. With a rule, membership is computed (and the
- * manual list is ignored); without one, membership is the manual list.
- */
-export interface Group {
-  id: string;
-  name: string;
-  screenIds: string[];
-  rule: GroupRule | null;
-}
-
-/** A screen matches when it satisfies every non-empty condition. */
-export interface GroupRule {
-  kinds: ScreenKind[];
-  /** Matches screens carrying at least one of these tags. */
-  tags: string[];
-}
-
 // ---------------------------------------------------------------- rasters
 
 export interface DesignEntry {
@@ -102,7 +102,7 @@ export interface DesignEntry {
   scale?: ScaleSpec;
 }
 
-/** Screens at a normalised pixel density, laid out for content production. */
+/** Screens at a normalized pixel density, laid out for content production. */
 export interface DesignRaster extends ScaleContext {
   id: string;
   name: string;
@@ -118,13 +118,16 @@ export interface DeliveryOverride {
   lockRotation?: boolean;
 }
 
-/** A design raster, restricted to a group and packed as tightly as possible. */
+/** A design raster, restricted to chosen screens and packed as tightly as possible. */
 export interface Delivery {
   id: string;
   name: string;
   designRasterId: string;
-  /** null = every screen in the design raster. */
-  groupId: string | null;
+  /**
+   * Screens included. null = every screen in the design raster, including any added later;
+   * a list is exactly those screens, so a screen added later stays out until it is ticked.
+   */
+  screenIds: string[] | null;
   padding: number;
   /** Region coordinates snap to multiples of this many pixels. */
   align: number;
@@ -140,15 +143,31 @@ export interface SpecField {
   value: string;
 }
 
-/** A printable delivery specification for content producers. */
+/**
+ * One section of a spec sheet, printed in list order.
+ *
+ * text      - written by the author: labeled rows and a paragraph of prose.
+ * screens   - generated: every screen the sheet's templates use.
+ * viewer    - generated: a 3D view of those screens, for the ones that have a position.
+ * designs   - generated: each design raster the sheet's deliveries are packed from, once, in full.
+ * templates - generated: each delivery's raster, diagram and pixel map.
+ */
+export type SpecBlock =
+  | { id: string; kind: 'text'; title: string; fields: SpecField[]; body: string }
+  | { id: string; kind: 'screens'; title: string }
+  | { id: string; kind: 'viewer'; title: string }
+  | { id: string; kind: 'designs'; title: string }
+  | { id: string; kind: 'templates'; title: string };
+
+/** A printable content specification covering one or more deliveries (templates). */
 export interface SpecSheet {
   id: string;
   title: string;
-  deliveryId: string;
-  /** Free-form rows such as frame rate, codec and naming convention. */
-  fields: SpecField[];
-  notes: string;
-  show: { deliveryDiagram: boolean; designDiagram: boolean; screenList: boolean; pixelMap: boolean };
+  /** Deliveries the sheet documents, in print order. Never empty. */
+  deliveryIds: string[];
+  blocks: SpecBlock[];
+  /** What each delivery in a templates block includes. */
+  show: { deliveryDiagram: boolean; pixelMap: boolean };
 }
 
 // ---------------------------------------------------------------- project
@@ -158,6 +177,21 @@ export interface ProjectSettings extends ScaleContext {
   displayUnit: Unit;
 }
 
+/**
+ * A 3D model of the set, authored elsewhere (typically Blender) and shown as exported:
+ * its own geometry, materials and textures. Stored inside the project so a project
+ * file, and every HTML spec export, stays a single self-contained file.
+ */
+export interface SetModel {
+  /** Original file name. */
+  name: string;
+  /** The .glb file, base64 encoded. Empty while the browser autosave is still loading it. */
+  data: string;
+  meshes: number;
+  triangles: number;
+  textures: number;
+}
+
 export const SCHEMA = 'screenspro/1';
 
 export interface Project {
@@ -165,8 +199,9 @@ export interface Project {
   name: string;
   settings: ProjectSettings;
   screens: Screen[];
-  groups: Group[];
   designRasters: DesignRaster[];
   deliveries: Delivery[];
   specSheets: SpecSheet[];
+  /** When set, 3D views show this model instead of the screens' own positions. */
+  model: SetModel | null;
 }

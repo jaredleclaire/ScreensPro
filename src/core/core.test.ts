@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { groupMembers } from './groups';
 import { demoProject, duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
 import { resolveScale, roundToEven, scaleFactor } from './scale';
 import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm } from './screen';
@@ -78,19 +77,6 @@ describe('scale', () => {
   });
   it('reports the scale factor', () => {
     expect(scaleFactor(wall, { width: 1536, height: 384 })).toBe(0.5);
-  });
-});
-
-describe('groups', () => {
-  const tagged = [{ ...wall, tags: ['stage'] }, { ...hd, tags: ['imag'] }];
-  it('rule groups match on kind and tag', () => {
-    const g = { id: 'g', name: 'g', screenIds: ['p'], rule: { kinds: [], tags: ['stage'] } };
-    expect(groupMembers(tagged, g).map((s) => s.id)).toEqual(['w']);
-    expect(groupMembers(tagged, { ...g, rule: { kinds: ['projection' as const], tags: [] } }).map((s) => s.id)).toEqual(['p']);
-    expect(groupMembers(tagged, { ...g, rule: { kinds: ['led' as const], tags: ['imag'] } })).toEqual([]);
-  });
-  it('manual groups use the id list', () => {
-    expect(groupMembers(tagged, { id: 'g', name: 'g', screenIds: ['p'], rule: null }).map((s) => s.id)).toEqual(['p']);
   });
 });
 

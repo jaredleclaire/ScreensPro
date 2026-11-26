@@ -1,34 +1,32 @@
-import { useMemo, useState } from 'react';
-import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
-import type { Rect } from '../core/design';
-import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
-import { moveItem, newSpecSheet, specFacts } from '../core/spec';
-import type { Screen, Size, SpecSheet } from '../core/types';
+import { useRef, useState } from 'react';
+import { newId } from '../core/project';
+import { encodeBase64, modelBytes } from '../core/scene';
+import { blockPrints, FIELD_HINTS, moveItem, newSpecSheet, textBlock } from '../core/spec';
+import type { SpecBlock, SpecSheet } from '../core/types';
 import { useStore } from '../state/store';
+import { download, fileStem } from '../ui/download';
 import { Field, TextArea, TextInput } from '../ui/fields';
-import { fmtRes, fmtSize } from './rows';
+import { readGlb } from '../viewer/viewer.js';
+import { sheetScene, SpecDocument, type TextBlock } from './SpecDocument';
 
-const SECTIONS: { key: keyof SpecSheet['show']; label: string }[] = [
+const TEMPLATE_PARTS: { key: keyof SpecSheet['show']; label: string }[] = [
   { key: 'deliveryDiagram', label: 'Delivery raster diagram' },
-  { key: 'designDiagram', label: 'Design raster diagram' },
-  { key: 'screenList', label: 'Screen list' },
   { key: 'pixelMap', label: 'Pixel map' },
 ];
+
+const KIND_NAME: Record<SpecBlock['kind'], string> = { text: 'Text', screens: 'Screen list', viewer: '3D view', designs: 'Design rasters', templates: 'Delivery rasters' };
 
 export function SpecView() {
   const { project, dispatch } = useStore();
   const [sheetId, setSheetId] = useState<string | null>(null);
 
   const sheet = project.specSheets.find((s) => s.id === sheetId) ?? project.specSheets[0] ?? null;
-  const delivery = sheet ? project.deliveries.find((d) => d.id === sheet.deliveryId) : undefined;
-  const layout = useMemo(() => (delivery ? layoutDelivery(project, delivery) : null), [project, delivery]);
-  const raster = delivery ? project.designRasters.find((r) => r.id === delivery.designRasterId) : undefined;
 
   const create = () => {
     const titles = new Set(project.specSheets.map((s) => s.title));
-    let title = 'Content delivery specification';
-    for (let n = 2; titles.has(title); n++) title = `Content delivery specification ${n}`;
-    const next = newSpecSheet(title, (sheet?.deliveryId ?? project.deliveries[0]?.id)!);
+    let title = 'Content Delivery Specification';
+    for (let n = 2; titles.has(title); n++) title = `Content Delivery Specification ${n}`;
+    const next = newSpecSheet(title, sheet?.deliveryIds ?? project.deliveries.map((d) => d.id));
     dispatch({ type: 'saveSheet', sheet: next });
     setSheetId(next.id);
   };
@@ -36,16 +34,16 @@ export function SpecView() {
   if (!project.deliveries.length) {
     return (
       <div className="empty-state">
-        <h2>Spec sheets describe a delivery</h2>
-        <p>Create a delivery on the Delivery tab first. A spec sheet then documents its raster, screens and pixel map for whoever is making the content.</p>
+        <h2>Spec sheets describe deliveries</h2>
+        <p>Create a delivery on the Delivery tab first. A spec sheet then documents the show, its screens, design rasters and delivery rasters for whoever is making the content.</p>
       </div>
     );
   }
-  if (!sheet || !delivery || !layout || !raster) {
+  if (!sheet) {
     return (
       <div className="empty-state">
         <h2>No spec sheets yet</h2>
-        <p>A spec sheet is a printable page with the delivery raster, its screens and pixel map, plus the production details you add.</p>
+        <p>A spec sheet is a printable document: the show, the screens in use, the design and delivery rasters with their pixel maps, and the format and delivery requirements you add.</p>
         <button type="button" className="primary" onClick={create}>
           Create spec sheet
         </button>
@@ -54,7 +52,23 @@ export function SpecView() {
   }
 
   const save = (patch: Partial<SpecSheet>) => dispatch({ type: 'saveSheet', sheet: { ...sheet, ...patch } });
-  const setField = (i: number, patch: Partial<SpecSheet['fields'][number]>) => save({ fields: sheet.fields.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
+  const setBlock = (id: string, patch: Partial<TextBlock>) => save({ blocks: sheet.blocks.map((b) => (b.id === id ? ({ ...b, ...patch } as SpecBlock) : b)) });
+  const addBlock = (block: SpecBlock) => save({ blocks: [...sheet.blocks, block] });
+  const has = (kind: SpecBlock['kind']) => sheet.blocks.some((b) => b.kind === kind);
+  const toggleDelivery = (id: string, on: boolean) => {
+    const chosen = new Set(sheet.deliveryIds);
+    if (on) chosen.add(id);
+    else chosen.delete(id);
+    // Print order follows the Delivery tab.
+    save({ deliveryIds: project.deliveries.filter((d) => chosen.has(d.id)).map((d) => d.id) });
+  };
+
+  const { scene, unplaced } = sheetScene(project, sheet);
+  const exportHtml = async () => {
+    // Loaded on demand: the static renderer is only needed for exports.
+    const { specHtml } = await import('./exportSpec');
+    download(`${fileStem(sheet.title, 'content-spec')}.html`, specHtml(project, sheet), 'text/html');
+  };
 
   return (
     <div className="design-view spec-view">
@@ -75,56 +89,101 @@ export function SpecView() {
           <Field label="Title">
             <TextInput value={sheet.title} onCommit={(title) => save({ title })} />
           </Field>
-          <Field label="Delivery">
-            <select value={sheet.deliveryId} onChange={(e) => save({ deliveryId: e.target.value })}>
-              {project.deliveries.map((d) => (
-                <option key={d.id} value={d.id}>
+
+          <fieldset>
+            <legend>Deliveries covered</legend>
+            {project.deliveries.map((d) => {
+              const on = sheet.deliveryIds.includes(d.id);
+              return (
+                <label key={d.id} className="check">
+                  <input type="checkbox" checked={on} disabled={on && sheet.deliveryIds.length === 1} onChange={(e) => toggleDelivery(d.id, e.target.checked)} />
                   {d.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+                </label>
+              );
+            })}
+          </fieldset>
 
-          <fieldset>
-            <legend>Details</legend>
-            <span className="field-hint">Rows left empty are not printed.</span>
-            {sheet.fields.map((f, i) => (
-              <div key={i} className="field-row">
-                <TextInput ariaLabel={`Row ${i + 1} label`} placeholder="Label" value={f.label} onCommit={(label) => setField(i, { label })} />
-                <TextInput ariaLabel={`${f.label || `Row ${i + 1}`} value`} placeholder="Value" value={f.value} onCommit={(value) => setField(i, { value })} />
-                <button type="button" className="icon-btn" aria-label={`Move ${f.label || 'row'} up`} disabled={i === 0} onClick={() => save({ fields: moveItem(sheet.fields, i, -1) })}>
-                  ↑
-                </button>
-                <button type="button" className="icon-btn" aria-label={`Move ${f.label || 'row'} down`} disabled={i === sheet.fields.length - 1} onClick={() => save({ fields: moveItem(sheet.fields, i, 1) })}>
-                  ↓
-                </button>
-                <button type="button" className="icon-btn" aria-label={`Remove ${f.label || 'row'}`} onClick={() => save({ fields: sheet.fields.filter((_, k) => k !== i) })}>
-                  ✕
-                </button>
+          <span className="field-hint">Sections print in this order. Text sections with nothing filled in are left out.</span>
+          {sheet.blocks.map((b, i) => (
+            <details key={b.id} className="block-editor">
+              <summary>
+                <span className="block-title">{b.title || 'Untitled'}</span>
+                <span className="block-kind">{b.kind === 'text' && !blockPrints(b) ? 'empty' : KIND_NAME[b.kind]}</span>
+              </summary>
+              <div className="block-body">
+                <div className="block-row">
+                  <TextInput ariaLabel="Section title" placeholder="Section title" value={b.title} onCommit={(title) => setBlock(b.id, { title })} />
+                  <button type="button" className="icon-btn" aria-label={`Move ${b.title || 'section'} up`} disabled={i === 0} onClick={() => save({ blocks: moveItem(sheet.blocks, i, -1) })}>
+                    ↑
+                  </button>
+                  <button type="button" className="icon-btn" aria-label={`Move ${b.title || 'section'} down`} disabled={i === sheet.blocks.length - 1} onClick={() => save({ blocks: moveItem(sheet.blocks, i, 1) })}>
+                    ↓
+                  </button>
+                  <button type="button" className="icon-btn" aria-label={`Remove ${b.title || 'section'}`} onClick={() => save({ blocks: sheet.blocks.filter((x) => x.id !== b.id) })}>
+                    ✕
+                  </button>
+                </div>
+                {b.kind === 'text' && <TextBlockEditor block={b} onChange={(patch) => setBlock(b.id, patch)} />}
+                {b.kind === 'screens' && <span className="field-hint">Lists every screen the chosen deliveries use, from the Screens tab.</span>}
+                {b.kind === 'viewer' && (
+                  <>
+                    <SetModelControl />
+                    <span className="field-hint">
+                      {scene.model
+                        ? 'Shows the set model as exported. '
+                        : scene.screens.length
+                          ? `No set model, so this shows ${scene.screens.length} placed ${scene.screens.length === 1 ? 'screen' : 'screens'} as rectangles${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}. `
+                          : 'With no set model and no screen positions, this section is left out. '}
+                      It is interactive in the HTML export and a still image in print.
+                    </span>
+                  </>
+                )}
+                {b.kind === 'designs' && <span className="field-hint">Shows each design raster the chosen deliveries are packed from, once, with every screen in it.</span>}
+                {b.kind === 'templates' &&
+                  TEMPLATE_PARTS.map((part) => (
+                    <label key={part.key} className="check">
+                      <input type="checkbox" checked={sheet.show[part.key]} onChange={(e) => save({ show: { ...sheet.show, [part.key]: e.target.checked } })} />
+                      {part.label}
+                    </label>
+                  ))}
               </div>
-            ))}
-            <button type="button" onClick={() => save({ fields: [...sheet.fields, { label: '', value: '' }] })}>
-              Add row
+            </details>
+          ))}
+          <div className="block-add">
+            <button type="button" onClick={() => addBlock(textBlock('New Section'))}>
+              Add text section
             </button>
-          </fieldset>
+            {!has('screens') && (
+              <button type="button" onClick={() => addBlock({ id: newId(), kind: 'screens', title: 'Screens' })}>
+                Add screen list
+              </button>
+            )}
+            {!has('viewer') && (
+              <button type="button" onClick={() => addBlock({ id: newId(), kind: 'viewer', title: '3D View' })}>
+                Add 3D view
+              </button>
+            )}
+            {!has('designs') && (
+              <button type="button" onClick={() => addBlock({ id: newId(), kind: 'designs', title: 'Design Rasters' })}>
+                Add design rasters
+              </button>
+            )}
+            {!has('templates') && (
+              <button type="button" onClick={() => addBlock({ id: newId(), kind: 'templates', title: 'Delivery Rasters' })}>
+                Add delivery rasters
+              </button>
+            )}
+          </div>
 
-          <Field label="Notes">
-            <TextArea value={sheet.notes} rows={5} onCommit={(notes) => save({ notes })} />
-          </Field>
-
-          <fieldset>
-            <legend>Sections</legend>
-            {SECTIONS.map((s) => (
-              <label key={s.key} className="check">
-                <input type="checkbox" checked={sheet.show[s.key]} onChange={(e) => save({ show: { ...sheet.show, [s.key]: e.target.checked } })} />
-                {s.label}
-              </label>
-            ))}
-          </fieldset>
-
-          <button type="button" className="primary" onClick={() => window.print()}>
-            Print or save as PDF
-          </button>
+          <div className="block-add">
+            <button type="button" className="primary" onClick={exportHtml}>
+              Export as HTML
+            </button>
+            <button type="button" onClick={() => window.print()}>
+              Print or save as PDF
+            </button>
+          </div>
+          <span className="field-hint">The HTML export is one file with nothing to host: it opens offline in any browser and keeps the 3D view interactive.</span>
           <button
             type="button"
             className="danger"
@@ -139,181 +198,100 @@ export function SpecView() {
       </aside>
 
       <div className="sheet-wrap">
-        <article className="sheet">
-          <header className="sheet-head">
-            <div>
-              <p className="sheet-project">{project.name}</p>
-              <h1>{sheet.title}</h1>
-            </div>
-            <p className="sheet-delivery">
-              {delivery.name}
-              <br />
-              <strong>
-                {layout.size.width} × {layout.size.height}
-              </strong>
-            </p>
-          </header>
-
-          <dl className="sheet-facts">
-            {[...specFacts(layout, delivery, raster), ...sheet.fields.filter((f) => f.label.trim() && f.value.trim())].map((f, i) => (
-              <div key={i}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {sheet.notes.trim() && (
-            <section>
-              <h2>Notes</h2>
-              <p className="sheet-notes">{sheet.notes}</p>
-            </section>
-          )}
-
-          {sheet.show.deliveryDiagram && (
-            <section className="keep">
-              <h2>
-                Delivery raster <span>{fmtRes(layout.size)}</span>
-              </h2>
-              <Diagram size={layout.size} items={layout.regions.map((r, i) => ({ n: i + 1, screen: r.screen, rect: r.dst, rotated: r.rotated }))} />
-              {layout.regions.some((r) => r.rotated) && <p className="sheet-caption">↻ marks screens turned 90° clockwise: the top of the screen runs down the right-hand side of its region.</p>}
-            </section>
-          )}
-
-          {sheet.show.designDiagram && (
-            <section className="keep">
-              <h2>
-                Design raster <span>{fmtRes(layout.designSize)}</span>
-              </h2>
-              <Diagram size={layout.designSize} items={layout.regions.map((r, i) => ({ n: i + 1, screen: r.screen, rect: r.src, rotated: false }))} />
-              <p className="sheet-caption">
-                Screens are shown at {raster.density} px/{raster.unit}, so each takes up its true share of the picture.
-              </p>
-            </section>
-          )}
-
-          {sheet.show.screenList && (
-            <section>
-              <h2>Screens</h2>
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Screen</th>
-                    <th>Type</th>
-                    <th className="num">Native</th>
-                    <th className="num">Aspect</th>
-                    <th className="num">Physical size</th>
-                    <th className="num">Pitch</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {layout.regions.map((r, i) => (
-                    <tr key={r.id}>
-                      <td>{i + 1}</td>
-                      <td>
-                        <span className="swatch" style={{ background: r.screen.color }} />
-                        {r.screen.name}
-                      </td>
-                      <td>{KIND_LABEL[r.screen.kind]}</td>
-                      <td className="num">{fmtRes(nativeRes(r.screen))}</td>
-                      <td className="num">{formatAspect(nativeRes(r.screen))}</td>
-                      <td className="num">{fmtSize(sizeMm(r.screen), project.settings.displayUnit)}</td>
-                      <td className="num">{pitchMm(r.screen).toFixed(2)} mm</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
-
-          {sheet.show.pixelMap && <PixelMapTable layout={layout} />}
-        </article>
+        <SpecDocument project={project} sheet={sheet} />
       </div>
     </div>
   );
 }
 
-function PixelMapTable({ layout }: { layout: DeliveryLayout }) {
-  const cell = (r: Rect) => (
+const mb = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`);
+
+/** Import, replace or remove the project's set model. */
+function SetModelControl() {
+  const { project, dispatch } = useStore();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const { model } = project;
+
+  const load = async (file: File) => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { stats } = readGlb(bytes);
+      dispatch({ type: 'setModel', model: { name: file.name, data: encodeBase64(bytes), ...stats } });
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The file could not be read.');
+    }
+  };
+
+  return (
+    <fieldset>
+      <legend>Set model</legend>
+      {model ? (
+        <span>
+          <strong>{model.name}</strong>
+          <br />
+          {mb(modelBytes(model))} · {model.meshes.toLocaleString()} {model.meshes === 1 ? 'mesh' : 'meshes'} · {model.triangles.toLocaleString()} triangles · {model.textures} {model.textures === 1 ? 'texture' : 'textures'}
+        </span>
+      ) : (
+        <span className="field-hint">A .glb exported from Blender with its materials and textures. Turn compression off in the export settings.</span>
+      )}
+      {model && <span className="field-hint">Shared by every sheet in this project. It adds about {mb(model.data.length)} to the project file and to each HTML export.</span>}
+      {error && (
+        <span className="field-error" role="alert">
+          {error}
+        </span>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept=".glb,model/gltf-binary"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) load(file);
+          e.target.value = '';
+        }}
+      />
+      <div className="block-add">
+        <button type="button" onClick={() => input.current?.click()}>
+          {model ? 'Replace…' : 'Import .glb…'}
+        </button>
+        {model && (
+          <button type="button" onClick={() => dispatch({ type: 'setModel', model: null })}>
+            Remove
+          </button>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+function TextBlockEditor({ block, onChange }: { block: TextBlock; onChange: (patch: Partial<TextBlock>) => void }) {
+  const { fields } = block;
+  const setField = (i: number, patch: Partial<TextBlock['fields'][number]>) => onChange({ fields: fields.map((f, k) => (k === i ? { ...f, ...patch } : f)) });
+  return (
     <>
-      <td className="num">{r.x}</td>
-      <td className="num">{r.y}</td>
-      <td className="num">{r.width}</td>
-      <td className="num">{r.height}</td>
+      {fields.map((f, i) => (
+        <div key={i} className="field-row">
+          <TextInput ariaLabel={`Row ${i + 1} label`} placeholder="Label" value={f.label} onCommit={(label) => setField(i, { label })} />
+          <TextInput ariaLabel={`${f.label || `Row ${i + 1}`} value`} placeholder={FIELD_HINTS[f.label] ?? 'Value'} value={f.value} onCommit={(value) => setField(i, { value })} />
+          <button type="button" className="icon-btn" aria-label={`Move ${f.label || 'row'} up`} disabled={i === 0} onClick={() => onChange({ fields: moveItem(fields, i, -1) })}>
+            ↑
+          </button>
+          <button type="button" className="icon-btn" aria-label={`Move ${f.label || 'row'} down`} disabled={i === fields.length - 1} onClick={() => onChange({ fields: moveItem(fields, i, 1) })}>
+            ↓
+          </button>
+          <button type="button" className="icon-btn" aria-label={`Remove ${f.label || 'row'}`} onClick={() => onChange({ fields: fields.filter((_, k) => k !== i) })}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange({ fields: [...fields, { label: '', value: '' }] })}>
+        Add row
+      </button>
+      <TextArea ariaLabel={`${block.title || 'Section'} text`} value={block.body} rows={5} onCommit={(body) => onChange({ body })} />
     </>
   );
-  return (
-    <section>
-      <h2>Pixel map</h2>
-      <table className="pixel-table">
-        <thead>
-          <tr>
-            <th rowSpan={2}>#</th>
-            <th rowSpan={2}>Screen</th>
-            <th colSpan={4} className="group">
-              In design raster
-            </th>
-            <th colSpan={4} className="group">
-              In delivery raster
-            </th>
-            <th rowSpan={2}>Notes</th>
-          </tr>
-          <tr>
-            {['X', 'Y', 'W', 'H', 'X', 'Y', 'W', 'H'].map((h, i) => (
-              <th key={i} className="num">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {layout.regions.map((r, i) => (
-            <tr key={r.id}>
-              <td>{i + 1}</td>
-              <td>
-                <span className="swatch" style={{ background: r.screen.color }} />
-                {r.screen.name}
-              </td>
-              {cell(r.src)}
-              {cell(r.dst)}
-              <td>{[r.rotated && '↻ 90° clockwise', r.source === 'native' && 'native resolution'].filter(Boolean).join(', ')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
 }
 
-const DIAGRAM_W = 700;
-const DIAGRAM_H = 340;
-
-/** Raster outline with numbered screens. Names are added where they fit; the tables carry the rest. */
-function Diagram({ size, items }: { size: Size; items: { n: number; screen: Screen; rect: Rect; rotated: boolean }[] }) {
-  const k = Math.min(DIAGRAM_W / size.width, DIAGRAM_H / size.height);
-  const font = 11 / k;
-  return (
-    <svg className="sheet-diagram" width={size.width * k} height={size.height * k} viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-label="Raster layout with numbered screens">
-      <rect className="diagram-bg" width={size.width} height={size.height} vectorEffect="non-scaling-stroke" />
-      {items.map(({ n, screen, rect, rotated }) => {
-        const w = rect.width * k;
-        const h = rect.height * k;
-        const tag = `${n}${rotated ? ' ↻' : ''}`;
-        const full = `${tag}  ${screen.name}`;
-        const fits = (s: string) => s.length * 6.2 + 8 <= w;
-        const text = h < 13 ? '' : fits(full) ? full : fits(tag) ? tag : fits(String(n)) ? String(n) : '';
-        return (
-          <g key={screen.id}>
-            <rect x={rect.x} y={rect.y} width={rect.width} height={rect.height} fill={screen.color} fillOpacity={0.35} stroke={screen.color} vectorEffect="non-scaling-stroke" />
-            {text && (
-              <text x={rect.x + rect.width / 2} y={rect.y + rect.height / 2} fontSize={font} textAnchor="middle" dominantBaseline="central">
-                {text}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}

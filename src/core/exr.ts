@@ -83,7 +83,7 @@ async function deflate(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayB
 
 /**
  * OpenEXR's ZIP pre-filter: split the bytes into two interleaved halves
- * (which groups the similar bytes of neighbouring floats), then store each
+ * (which groups the similar bytes of neighboring floats), then store each
  * byte as the difference from the one before.
  */
 export function zipFilter(raw: Uint8Array): Uint8Array<ArrayBuffer> {

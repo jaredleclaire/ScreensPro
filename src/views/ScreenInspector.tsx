@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { duplicateScreen } from '../core/project';
+import { ORIGIN } from '../core/scene';
 import { formatAspect, KIND_LABEL, TILE_PRESETS, sizeFromDiagonal } from '../core/screen';
-import type { FixedScreen, LedScreen, Screen } from '../core/types';
+import type { FixedScreen, LedScreen, Placement, Screen } from '../core/types';
 import { fromMm, MM_PER_UNIT, toMm, type Unit } from '../core/units';
 import { useStore } from '../state/store';
 import { Field, NumberInput, TextInput } from '../ui/fields';
@@ -69,6 +70,15 @@ export function ScreenInspector({ row, onSelect }: Props) {
         </dl>
 
         {s.kind === 'led' ? <LedFields screen={s} update={update} /> : <FixedFields screen={s} unit={unit} update={update} />}
+
+        <PlacementFields
+          placement={s.placement}
+          unit={unit}
+          onChange={(placement) => {
+            const { placement: _old, ...rest } = s;
+            dispatch({ type: 'replaceScreen', screen: (placement ? { ...rest, placement } : rest) as Screen });
+          }}
+        />
 
         <Field label="Tags" hint="Comma-separated. Used for filtering and grouping.">
           <TextInput
@@ -179,7 +189,55 @@ function FixedFields({ screen, unit, update }: { screen: FixedScreen; unit: Unit
   );
 }
 
-/** Colour well that commits once when the picker closes, so a drag is one undo step. */
+const AXES: { key: 'x' | 'y' | 'z'; label: string }[] = [
+  { key: 'x', label: 'X' },
+  { key: 'y', label: 'Y (up)' },
+  { key: 'z', label: 'Z' },
+];
+const TURNS: { key: 'rotY' | 'rotX' | 'rotZ'; label: string }[] = [
+  { key: 'rotY', label: 'Pan °' },
+  { key: 'rotX', label: 'Tilt °' },
+  { key: 'rotZ', label: 'Roll °' },
+];
+
+function PlacementFields({ placement, unit, onChange }: { placement: Placement | undefined; unit: Unit; onChange: (p: Placement | undefined) => void }) {
+  if (!placement) {
+    return (
+      <fieldset>
+        <legend>Position</legend>
+        <span className="field-hint">Not placed. Screens with a position appear in the 3D view on spec sheets.</span>
+        <button type="button" onClick={() => onChange({ ...ORIGIN })}>
+          Set position
+        </button>
+      </fieldset>
+    );
+  }
+  return (
+    <fieldset>
+      <legend>Position</legend>
+      <div className="triple">
+        {AXES.map(({ key, label }) => (
+          <Field key={key} label={`${label} (${unit})`}>
+            <NumberInput value={fromMm(placement[key], unit)} decimals={3} onCommit={(v) => onChange({ ...placement, [key]: toMm(v, unit) })} />
+          </Field>
+        ))}
+      </div>
+      <div className="triple">
+        {TURNS.map(({ key, label }) => (
+          <Field key={key} label={label}>
+            <NumberInput value={placement[key]} decimals={2} onCommit={(v) => onChange({ ...placement, [key]: v })} />
+          </Field>
+        ))}
+      </div>
+      <span className="field-hint">Measured to the center of the bottom edge. X is to the audience's right, Z toward the audience. Positive pan turns the face toward +X.</span>
+      <button type="button" onClick={() => onChange(undefined)}>
+        Remove position
+      </button>
+    </fieldset>
+  );
+}
+
+/** Color well that commits once when the picker closes, so a drag is one undo step. */
 function ColorInput({ value, onCommit }: { value: string; onCommit: (color: string) => void }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
@@ -187,7 +245,7 @@ function ColorInput({ value, onCommit }: { value: string; onCommit: (color: stri
     <input
       type="color"
       className="color-well"
-      aria-label="Screen colour"
+      aria-label="Screen color"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== value && onCommit(draft)}

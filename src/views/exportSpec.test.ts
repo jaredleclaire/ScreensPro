@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { newDelivery } from '../core/delivery';
+import { addScreens, newDesignRaster } from '../core/design';
+import { demoProject } from '../core/project';
+import { encodeBase64 } from '../core/scene';
+import { newSpecSheet } from '../core/spec';
+import { triangle } from '../viewer/glbFixture';
+import { readGlb } from '../viewer/viewer.js';
+import { specHtml } from './exportSpec';
+
+function project() {
+  const p = demoProject();
+  p.designRasters.push(addScreens(newDesignRaster('Main', p.settings), p.screens, p.screens.map((s) => s.id), 0));
+  p.deliveries.push(newDelivery('Full', p.designRasters[0].id));
+  p.specSheets.push(newSpecSheet('Content <spec>', [p.deliveries[0].id]));
+  return p;
+}
+
+describe('HTML spec export', () => {
+  it('is one file that loads nothing from elsewhere', () => {
+    const p = project();
+    const html = specHtml(p, p.specSheets[0]);
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    expect(html).toContain('<title>Content &lt;spec&gt; · Demo show</title>');
+    expect(html).toContain('Upstage wall');
+    expect(html).not.toMatch(/<(script|link|img)[^>]+(src|href)=/);
+    expect(html).not.toMatch(/url\(|@import/);
+    expect(html.match(/<script/g)).toHaveLength(1);
+  });
+
+  it('carries the viewer and a scene of the placed screens', () => {
+    const p = project();
+    p.screens[0].name = 'Wall </script><b>';
+    const html = specHtml(p, p.specSheets[0]);
+    expect(html).toContain('data-viewer');
+    expect(html).toContain('export function mountViewer');
+    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
+    expect(scene.screens).toHaveLength(7);
+    expect(scene.screens[0]).toMatchObject({ name: 'Wall </script><b>', w: 12, h: 5 });
+    // A screen name cannot close the script element early.
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
+
+  it('embeds the set model, which stands in for the screens', () => {
+    const p = project();
+    const bytes = triangle();
+    p.model = { name: 'set.glb', data: encodeBase64(bytes), ...readGlb(bytes).stats };
+    const html = specHtml(p, p.specSheets[0]);
+    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
+    expect(scene).toEqual({ screens: [], model: p.model.data });
+    expect(html).not.toContain('1 m floor grid');
+  });
+
+  it('leaves the viewer out when no screen has a position', () => {
+    const p = project();
+    for (const s of p.screens) delete s.placement;
+    const html = specHtml(p, p.specSheets[0]);
+    expect(html).not.toContain('data-viewer');
+    expect(html).not.toContain('<script');
+  });
+});

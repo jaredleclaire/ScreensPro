@@ -102,15 +102,15 @@ describe('geometry', () => {
     expect(snapMove([b], [box('o', 400, 300, 10, 10)], 20, 20, 8)).toEqual({ dx: 20, dy: 20, guideX: null, guideY: null });
     expect(snapMove([b], [], -95, 0, 8, { width: 500, height: 500 }).dx).toBe(-100);
   });
-  it('snaps centres to centres, and to the raster centre lines', () => {
-    // b is 50 wide at x=100 (centre 125); other's centre is 400
+  it('snaps centers to centers, and to the raster center lines', () => {
+    // b is 50 wide at x=100 (center 125); other's center is 400
     const other = box('o', 300, 300, 200, 40);
     expect(snapMove([b], [other], 271, 0, 8)).toEqual({ dx: 275, dy: 0, guideX: 400, guideY: null });
-    // b centre y is 25; raster centre line is 250
+    // b center y is 25; raster center line is 250
     expect(snapMove([b], [], 0, 230, 8, { width: 1000, height: 500 })).toMatchObject({ dy: 225, guideY: 250 });
   });
-  it('prefers the closest of an edge match and a centre match', () => {
-    // moving left edge 100+196=296 is 4 from other's left (300); centre 321 is 79 from 400 -> edge wins
+  it('prefers the closest of an edge match and a center match', () => {
+    // moving left edge 100+196=296 is 4 from other's left (300); center 321 is 79 from 400 -> edge wins
     expect(snapMove([b], [box('o', 300, 300, 200, 40)], 196, 0, 8).dx).toBe(200);
   });
   it('trims a raster to the outline of its screens', () => {

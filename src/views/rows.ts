@@ -73,7 +73,7 @@ export interface Section {
   rows: Row[];
 }
 
-/** Split rows into labelled sections. A screen with several tags appears under each. */
+/** Split rows into labeled sections. A screen with several tags appears under each. */
 export function sectionRows(rows: Row[], by: GroupBy): Section[] {
   if (by === 'none') return [{ key: 'all', label: null, rows }];
   const map = new Map<string, Row[]>();
