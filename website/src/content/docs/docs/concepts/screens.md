@@ -19,11 +19,15 @@ Screens in ScreensPro are for planning content, not hardware. Do not use them fo
 
 Physical dimensions are stored in millimeters and shown in the unit chosen in the project settings.
 
+![The Screens tab as a gallery: a card for each screen with its outline at physical scale, type, native resolution, physical size and design resolution.](../../../../assets/screenshots/screens-gallery.png)
+
 ## LED Walls
 
 Pick a tile and say how many columns and rows. The app ships with common presets (for example 2.6 mm, 500 × 500 mm, 192 × 192 px), and the tile's figures can be edited.
 
 Tiles can be **removed** from a wall, for doorways, steps and shaped walls. The wall's resolution and physical size still describe the full rectangle of columns × rows.
+
+![The screen inspector for the upstage wall: its figures, the 2.6 mm tile, 24 × 10 tiles, and a tile map with 12 tiles removed from the top corners.](../../../../assets/screenshots/screens-inspector.png)
 
 ## Pixel Pitch
 

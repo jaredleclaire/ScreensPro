@@ -5,6 +5,10 @@ description: A CSV of where each screen sits in the design raster and in the del
 
 A **pixel map** lists, for every screen in a delivery, its rectangle in the design raster and its rectangle in the delivery raster. Export it from the **Delivery** tab as CSV. Spec sheets print the same table.
 
+![The table under the delivery on the Delivery tab: each screen, what it is packed at, its position and size in the design raster and in the delivery, and its rotation.](../../../../assets/screenshots/pixel-map-table.png)
+
+![A delivery as printed on a spec sheet: the numbered delivery diagram and its pixel map.](../../../../assets/screenshots/spec-delivery.png)
+
 ## Columns
 
 | Column | Meaning |

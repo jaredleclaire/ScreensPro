@@ -17,6 +17,8 @@ On the **Design** tab:
 
 The editor warns when a screen overlaps another or sits outside the raster.
 
+![The Design tab: the screens in the raster ticked on the left, the layout in the middle, and the raster's size, density and size settings on the right.](../../../../assets/screenshots/design-raster.png)
+
 ## Laying Out From the Set
 
 When the project has a [set model](/docs/outputs/set-model/) with screen surfaces on it, the Design tab can start the layout for you:
@@ -25,6 +27,8 @@ When the project has a [set model](/docs/outputs/set-model/) with screen surface
 - **Show set front view** draws that view behind the screens, with a dashed outline where each screen sits, so you can adjust the layout by hand. It is only a guide: it does not appear in patterns, deliveries or spec sheets. **Line up** moves it to match the screens as they are laid out now.
 
 Each screen is found by the surfaces that show it on the set model. The front view looks straight at the stage and ignores depth, so a screen turned to the side comes out narrower than it really is and may overlap its neighbours. Screens with no place in the set go in a row underneath.
+
+![The Design tab with Show set front view on: the front of the set model drawn behind the screens, with a dashed outline where each screen sits.](../../../../assets/screenshots/design-set-front-view.png)
 
 Each screen's center goes where the set has it, at the screen's own design size. A screen that does not follow the raster's density (native, manual or factor scaling) keeps its spacing, but its size will not match the set.
 

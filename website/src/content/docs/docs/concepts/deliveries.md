@@ -7,6 +7,8 @@ A **delivery** is a design raster packed as tightly as possible. It is the frame
 
 The packed layout is always derived from the design raster, the chosen screens and the packing settings. Change any of them and the delivery repacks; it never goes stale.
 
+![The Delivery tab: the delivery's screens and packing settings on the left, the packed layout in the middle, and each screen's position in the design raster and in the delivery below.](../../../../assets/screenshots/delivery.png)
+
 ## Which Screens
 
 A delivery covers every screen in its design raster, or only the ones ticked in its screen list. Type and tag buttons select several at once.

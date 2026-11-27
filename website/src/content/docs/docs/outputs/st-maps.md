@@ -10,6 +10,8 @@ A delivery can export two ST maps as ZIP-compressed 32-bit float EXR:
 - **Design → delivery**, at delivery size: apply it to a design render to produce the delivery.
 - **Delivery → design**, at design size: apply it to a delivery to unpack it into the design layout.
 
+![The ST maps panel on the Delivery tab: the two convention settings and the two export buttons.](../../../../assets/screenshots/st-maps-panel.png)
+
 ## Channels
 
 Red is U, green is V, and alpha is 1 inside screens and 0 in the gaps.

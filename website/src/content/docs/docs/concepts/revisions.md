@@ -18,11 +18,15 @@ From then on the editor lists everything that has changed since:
 
 Issuing the next revision records that list as its changes. You can then edit the list, one change per line.
 
+![The Revisions panel of the sheet editor: Issue Rev C, and Rev B opened to show its label, date and change list.](../../../../assets/screenshots/spec-revisions.png)
+
 ## What Gets Printed
 
 - The sheet's **Revisions** section prints every revision with its date and changes, newest first. It is left out until the first revision is issued.
 - The current revision and its issue date appear in the sheet header, in the title of an HTML export and in the export's file name.
 - Printed pages carry them in a footer with the page number, in browsers that support page margin boxes (Chrome and Edge 131 or later).
+
+![The Revisions section of a printed spec sheet: Rev B with its three changes, and Rev A, the first issue.](../../../../assets/screenshots/spec-revisions-printed.png)
 
 ## Drafts
 

@@ -5,6 +5,8 @@ description: A printable content specification covering one or more deliveries.
 
 A **spec sheet** is a printable content specification covering one or more deliveries. It is what you send to the people making and delivering content.
 
+![The Specs tab: the sheet editor on the left, with the logo, deliveries covered and sections, and a live preview of the printed sheet on the right.](../../../../assets/screenshots/spec.png)
+
 ## Sections
 
 A sheet is an ordered list of sections. Reorder, rename, add and remove them in the sheet editor on the **Specs** tab.
@@ -22,6 +24,8 @@ A sheet is an ordered list of sections. Reorder, rename, add and remove them in 
 | **Revisions** | The sheet's issued revisions and what changed in each. See [Revisions](/docs/concepts/revisions/). |
 
 Screens are numbered per design raster, and delivery diagrams and pixel maps reuse those numbers.
+
+![The Screens section of a spec sheet, shown both ways: cards with each screen's test pattern at a common physical scale, and a table of figures.](../../../../assets/screenshots/spec-screens.png)
 
 ## Logo
 

@@ -9,7 +9,9 @@ ScreensPro needs nothing installed. [Open the app](/app/) in a current browser.
 
 The first time you open the app it loads a small demo show: an upstage LED wall, a header, two portals and two IMAG projection screens, with a set model of the stage on the **3D** tab, two design rasters, two deliveries and a spec sheet already issued at Rev B. Use it to look around. **New** in the header starts an empty project and **Demo** opens a fresh copy of the demo show; either way, **Undo** brings the previous project back.
 
-## The Five Tabs
+![The app on the Screens tab with the demo show open: six screens listed with their native resolution, physical size, pitch and design resolution.](../../../assets/screenshots/screens-grid.png)
+
+## The Six Tabs
 
 The tabs follow the order of the work.
 
@@ -19,6 +21,7 @@ The tabs follow the order of the work.
 | **Design** | Create design rasters and lay screens out in them: drag, snap and align. |
 | **Delivery** | Pack a design raster into a delivery, choose which screens it covers, and export the pixel map, ST maps and After Effects script. |
 | **Patterns** | Generate test patterns for screens, design rasters and deliveries, and download them as a ZIP. |
+| **3D** | Import the set model, see each screen's test pattern on it, and choose which surface shows which screen. |
 | **Specs** | Build spec sheets, issue revisions, print them or export HTML. |
 
 ## Project Settings

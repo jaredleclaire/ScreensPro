@@ -21,3 +21,11 @@
 .site-title {
 	letter-spacing: 0.01em;
 }
+
+/* Screenshots and diagrams in the docs: a hairline edge so dark app screenshots sit well on either theme. */
+.sl-markdown-content img {
+	display: block;
+	margin-inline: auto;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}

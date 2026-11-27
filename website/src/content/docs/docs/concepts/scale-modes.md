@@ -20,6 +20,8 @@ It is set per screen, in the screen inspector on the Screens tab. A screen that 
 
 With density mode every screen takes up the right share of the raster whatever its real pitch. An object drawn 100 px wide is the same physical width on a fine-pitch wall, a coarse header and a projection screen.
 
+![The upstage wall, header and IMAG screen drawn three ways: at physical size, at native pixels, where their proportions disagree, and at design resolution at 4 px/in, where they match the physical sizes again.](../../../../assets/diagrams/native-vs-design.svg)
+
 Example at 4 px/in:
 
 | Screen | Physical size | Native | Design |

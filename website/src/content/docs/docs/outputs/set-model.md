@@ -5,6 +5,8 @@ description: Import a .glb set model on the 3D tab, put screens' test patterns o
 
 The **3D** tab holds the project's set model, and a spec sheet can include a **3D view** of it.
 
+![The 3D tab with the demo set model: each screen on the stage shows its own test pattern, and the surface table below lists which surface shows which screen.](../../../../assets/screenshots/model.png)
+
 ## With a Set Model
 
 Import a `.glb` on the 3D tab. **Replace** swaps in a new export and keeps the surfaces set by hand; **Remove** takes the model out of the project.

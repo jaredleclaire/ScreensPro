@@ -23,6 +23,8 @@ Screens packed at native resolution are scaled, and screens the packer turned ar
 
 Frame rate and duration are set at export. The export covers the current delivery, or every delivery in the project.
 
+![The After Effects panel on the Delivery tab.](../../../../assets/screenshots/after-effects-panel.png)
+
 ## Limits
 
 After Effects comps must be between 4 and 30000 px on each side. The export says which comp is out of range instead of writing a script that would fail.

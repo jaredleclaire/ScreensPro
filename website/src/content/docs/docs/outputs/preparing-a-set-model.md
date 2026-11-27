@@ -16,6 +16,8 @@ A surface is one object's use of one material. A screen that is a single object 
 
 The surface table on the 3D tab lists every surface in the model, with its object name, material name, what it shows and how well its UVs suit a pattern.
 
+![The surface table for the demo set model: objects named SCR_Header, SCR_IMAG_Left and so on, each matched to its screen by object name, with UVs that fill the image.](../../../../assets/screenshots/model-surfaces.png)
+
 ## Naming
 
 A surface shows a screen's pattern when its **material name** or its **object name** matches the screen's name. The material is checked first, then the object.
