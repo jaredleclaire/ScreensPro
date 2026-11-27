@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { snapMove, type Placed, type Positions } from '../core/design';
-import type { Size } from '../core/types';
+import { snapMove, type Positions, type Rect } from '../core/design';
+import type { Screen, Size } from '../core/types';
 import { coordText, OriginMark } from './OriginMark';
 import { TileGaps } from './TileGaps';
 
@@ -11,20 +11,36 @@ export interface Underlay {
   outlines: { id: string; color: string; points: string }[];
 }
 
+/** A screen on the canvas, in raster pixels. */
+export interface CanvasRect extends Rect {
+  id: string;
+  screen: Screen;
+  /** Drawn turned 90 degrees clockwise: the rectangle is already swapped, this turns the tile gaps. */
+  rotated?: boolean;
+}
+
 interface Props {
   /** Changes when a different raster is shown, which re-fits the view. */
   fitKey: string;
+  /** What the raster is, for screen readers: "Design raster", "Delivery raster". */
+  label?: string;
   name: string;
-  rects: Placed[];
+  rects: CanvasRect[];
   size: Size;
   selection: ReadonlySet<string>;
   /** Screens with a layout problem (overlap or outside the raster). */
   flagged: ReadonlySet<string>;
   snap: boolean;
+  /** Positions land on multiples of this many pixels. */
+  grid?: number;
+  /** A screen shown as selected without being selected, such as one hovered in a table. */
+  highlight?: string | null;
   underlay?: Underlay | null;
   onSelect: (ids: Set<string>) => void;
   onMove: (positions: Positions) => void;
   onRemove: (ids: string[]) => void;
+  /** R turns the selected screens 90 degrees. */
+  onRotate?: (ids: string[]) => void;
 }
 
 interface View {
@@ -43,7 +59,7 @@ const SNAP_PX = 8;
 const DRAG_SLOP = 3;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, snap, underlay, onSelect, onMove, onRemove }: Props) {
+export function DesignCanvas({ fitKey, label = 'Design raster', name, rects, size, selection, flagged, snap, grid = 1, highlight, underlay, onSelect, onMove, onRemove, onRotate }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const fitted = useRef<string | null>(null);
@@ -132,6 +148,16 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
     if (snap && !e.altKey) {
       ({ dx, dy, guideX, guideY } = snapMove(moving, others, dx, dy, SNAP_PX / view.k, size));
     }
+    if (grid > 1) {
+      // The dragged screen lands on the grid; the rest of the selection keeps its offsets.
+      const anchor = rects.find((r) => r.id === g.id)!;
+      const gx = Math.round((anchor.x + dx) / grid) * grid - anchor.x;
+      const gy = Math.round((anchor.y + dy) / grid) * grid - anchor.y;
+      if (Math.abs(gx - dx) > 0.5) guideX = null;
+      if (Math.abs(gy - dy) > 0.5) guideY = null;
+      dx = gx;
+      dy = gy;
+    }
     // Whole pixels, and never past the raster origin.
     dx = Math.max(Math.round(dx), -Math.min(...moving.map((r) => r.x)));
     dy = Math.max(Math.round(dy), -Math.min(...moving.map((r) => r.y)));
@@ -151,7 +177,7 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 10 : 1;
+    const step = grid * (e.shiftKey ? 10 : 1);
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     const selected = rects.filter((r) => selection.has(r.id));
     if (e.key in arrows && selected.length) {
@@ -162,6 +188,9 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected.length) {
       e.preventDefault();
       onRemove(selected.map((r) => r.id));
+    } else if (onRotate && e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && selected.length) {
+      e.preventDefault();
+      onRotate(selected.map((r) => r.id));
     } else if (e.key === 'Escape') {
       onSelect(new Set());
     } else if (e.key.toLowerCase() === 'a' && (e.metaKey || e.ctrlKey)) {
@@ -175,7 +204,7 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
   const pad = 6 / k;
 
   return (
-    <div className="canvas" ref={wrap} tabIndex={0} onKeyDown={onKeyDown} aria-label={`Design raster ${name}`}>
+    <div className="canvas" ref={wrap} tabIndex={0} onKeyDown={onKeyDown} aria-label={`${label} ${name}`}>
       <svg width="100%" height="100%" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <g transform={`translate(${tx} ${ty}) scale(${k})`}>
           <rect className="raster-bg" width={size.width} height={size.height} vectorEffect="non-scaling-stroke" />
@@ -189,21 +218,22 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
           )}
           {rects.map((r) => {
             const p = draft?.get(r.id) ?? r;
-            const selected = selection.has(r.id);
+            const selected = selection.has(r.id) || r.id === highlight;
             const w = r.width * k;
             const h = r.height * k;
             const chars = Math.floor((w - 12) / 6.6);
             const clip = (s: string) => (s.length <= chars ? s : chars > 3 ? `${s.slice(0, chars - 1)}…` : '');
             // Top-left position, on its own line when there is room, otherwise after the name.
             const coord = coordText(p.x, p.y);
-            const inline = h < 58 && `${r.screen.name}  ${coord}`.length <= chars;
+            const title = `${r.rotated ? '↻ ' : ''}${r.screen.name}`;
+            const inline = h < 58 && `${title}  ${coord}`.length <= chars;
             return (
               <g key={r.id} data-id={r.id} className={`entry${selected ? ' selected' : ''}${flagged.has(r.id) ? ' flagged' : ''}`}>
                 <rect x={p.x} y={p.y} width={r.width} height={r.height} fill={r.screen.color} fillOpacity={0.3} stroke={r.screen.color} vectorEffect="non-scaling-stroke" />
-                <TileGaps screen={r.screen} rect={{ x: p.x, y: p.y, width: r.width, height: r.height }} fill="var(--surface)" />
+                <TileGaps screen={r.screen} rect={{ x: p.x, y: p.y, width: r.width, height: r.height }} rotated={r.rotated} fill="var(--surface)" />
                 {h >= 22 && (
                   <text x={p.x + pad} y={p.y + pad + font * 0.85} fontSize={font} className="entry-name">
-                    {inline ? `${r.screen.name}  ${coord}` : clip(r.screen.name)}
+                    {inline ? `${title}  ${coord}` : clip(title)}
                   </text>
                 )}
                 {h >= 40 && (
@@ -241,7 +271,7 @@ export function DesignCanvas({ fitKey, name, rects, size, selection, flagged, sn
           Fit
         </button>
       </div>
-      <p className="canvas-hint">Drag to move · Shift-click adds to selection · Arrows nudge · Ctrl/⌘-scroll zooms · Alt disables snapping</p>
+      <p className="canvas-hint">Drag to move · Shift-click adds to selection · Arrows nudge{onRotate ? ' · R rotates' : ''} · Ctrl/⌘-scroll zooms · Alt disables snapping</p>
     </div>
   );
 }

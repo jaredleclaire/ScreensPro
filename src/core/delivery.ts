@@ -1,8 +1,8 @@
-import { placeEntries, rasterSize, type Rect } from './design';
+import { contentBounds, placeEntries, rasterSize, type Rect } from './design';
 import { pack } from './pack';
 import { newId } from './project';
 import { nativeRes } from './screen';
-import type { Delivery, Project, Screen, Size } from './types';
+import type { Delivery, ManualPlacement, Project, Screen, Size } from './types';
 
 /** One screen's journey from the design raster into the delivery raster. */
 export interface Region {
@@ -30,6 +30,9 @@ export interface DeliveryLayout {
   missing: Screen[];
   /** Share of the delivery raster covered by screens. */
   fill: number;
+  arrangement: 'pack' | 'manual';
+  /** Placed by hand only: included screens with no position yet, packed below the placed ones. */
+  unplaced: string[];
 }
 
 export function newDelivery(name: string, designRasterId: string): Delivery {
@@ -37,8 +40,8 @@ export function newDelivery(name: string, designRasterId: string): Delivery {
 }
 
 /**
- * Pack a delivery. The layout is always derived from the design raster, the
- * chosen screens and the packing settings, so it never goes stale.
+ * Lay out a delivery: packed, or at the positions placed by hand. The layout is always
+ * derived from the design raster, the chosen screens and the settings, so it never goes stale.
  * Returns null when the delivery's design raster no longer exists.
  */
 export function layoutDelivery(project: Project, delivery: Delivery): DeliveryLayout | null {
@@ -57,25 +60,65 @@ export function layoutDelivery(project: Project, delivery: Delivery): DeliveryLa
     return { p, source, size, canRotate: delivery.allowRotation && !o.lockRotation };
   });
 
+  const manual = delivery.arrangement === 'manual';
+  const placements = manual ? (delivery.manual?.placements ?? {}) : {};
+  const byHand = manual ? sized.filter(({ p }) => placements[p.id]) : [];
+  const toPack = manual ? sized.filter(({ p }) => !placements[p.id]) : sized;
+
   const result = pack(
-    sized.map(({ p, size, canRotate }) => ({ id: p.id, ...size, canRotate })),
+    toPack.map(({ p, size, canRotate }) => ({ id: p.id, ...size, canRotate: canRotate && !manual })),
     { padding: delivery.padding, align: delivery.align },
   );
 
+  const dst = new Map<string, Rect & { rotated: boolean }>();
+  for (const { p, size } of byHand) {
+    const { x, y, rotated } = placements[p.id];
+    dst.set(p.id, { x, y, width: rotated ? size.height : size.width, height: rotated ? size.width : size.height, rotated: !!rotated });
+  }
+  // Screens not placed yet go in a packed block under the placed ones, on the alignment grid.
+  const below = byHand.length ? Math.ceil((contentBounds([...dst.values()]).height + delivery.padding) / Math.max(1, delivery.align)) * Math.max(1, delivery.align) : 0;
+  for (const [id, d] of result.placements) dst.set(id, { ...d, y: d.y + below });
+
   const regions: Region[] = sized.map(({ p, source }) => {
-    const d = result.placements.get(p.id)!;
-    return { id: p.id, screen: p.screen, source, src: { x: p.x, y: p.y, width: p.width, height: p.height }, dst: { x: d.x, y: d.y, width: d.width, height: d.height }, rotated: d.rotated };
+    const { rotated, ...d } = dst.get(p.id)!;
+    return { id: p.id, screen: p.screen, source, src: { x: p.x, y: p.y, width: p.width, height: p.height }, dst: d, rotated };
   });
 
-  const total = result.width * result.height;
+  const fixed = manual ? delivery.manual?.size : null;
+  const extent = contentBounds(regions.map((r) => r.dst));
+  const size = fixed ?? (manual ? extent : { width: result.width, height: result.height });
+  const total = size.width * size.height;
   return {
     rasterName: raster.name,
     designSize: rasterSize(raster, placed),
-    size: { width: result.width, height: result.height },
+    size,
     regions,
     candidates: placed.map((p) => p.screen),
     missing: wantedIds ? project.screens.filter((s) => wantedIds.has(s.id) && !placedIds.has(s.id)) : [],
     fill: total > 0 ? regions.reduce((n, r) => n + r.dst.width * r.dst.height, 0) / total : 0,
+    arrangement: manual ? 'manual' : 'pack',
+    unplaced: manual ? toPack.map(({ p }) => p.id) : [],
+  };
+}
+
+/** Where the packer puts each of the delivery's screens, as hand placements to start from. */
+export function packedPlacements(project: Project, delivery: Delivery): Record<string, ManualPlacement> {
+  const layout = layoutDelivery(project, { ...delivery, arrangement: undefined });
+  return Object.fromEntries((layout?.regions ?? []).map((r) => [r.id, { x: r.dst.x, y: r.dst.y, ...(r.rotated ? { rotated: true as const } : {}) }]));
+}
+
+/**
+ * The delivery switched to hand placement. The first time, it starts from the packed layout;
+ * after that, the positions it had last time come back.
+ */
+export function placeByHand(project: Project, delivery: Delivery): Delivery {
+  const placements = delivery.manual?.placements ?? {};
+  const layout = layoutDelivery(project, delivery);
+  const placedBefore = layout?.regions.some((r) => placements[r.id]);
+  return {
+    ...delivery,
+    arrangement: 'manual',
+    manual: { size: delivery.manual?.size ?? null, placements: placedBefore ? placements : { ...placements, ...packedPlacements(project, delivery) } },
   };
 }
 

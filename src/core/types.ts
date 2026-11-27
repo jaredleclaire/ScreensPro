@@ -140,7 +140,24 @@ export interface DeliveryOverride {
   lockRotation?: boolean;
 }
 
-/** A design raster, restricted to chosen screens and packed as tightly as possible. */
+/** Where a screen sits in a hand-placed delivery. */
+export interface ManualPlacement {
+  /** Top-left corner in delivery pixels, after any rotation. */
+  x: number;
+  y: number;
+  /** Turned 90 degrees clockwise. */
+  rotated?: true;
+}
+
+/** A delivery laid out by hand instead of packed. */
+export interface ManualLayout {
+  /** Fixed raster size, or null for the extent of the screens measured from the origin. */
+  size: Size | null;
+  /** Keyed by screen id. Screens without one are packed below the placed screens until moved. */
+  placements: Record<string, ManualPlacement>;
+}
+
+/** A design raster, restricted to chosen screens and packed as tightly as possible, or placed by hand. */
 export interface Delivery {
   id: string;
   name: string;
@@ -156,6 +173,10 @@ export interface Delivery {
   allowRotation: boolean;
   defaultSource: 'scaled' | 'native';
   overrides: Record<string, DeliveryOverride>;
+  /** 'manual' places screens from `manual`; absent packs them. */
+  arrangement?: 'manual';
+  /** The hand-placed layout. Kept while packing, so switching back restores it. */
+  manual?: ManualLayout;
 }
 
 // ---------------------------------------------------------------- spec sheets

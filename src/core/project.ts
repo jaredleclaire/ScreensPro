@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
+import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -228,6 +228,15 @@ function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, legacyGr
     if (o.lockRotation === true) out.lockRotation = true;
     if (Object.keys(out).length) overrides[id] = out;
   }
+  const manual = isObj(raw.manual) ? raw.manual : null;
+  const placements: Record<string, ManualPlacement> = {};
+  for (const [id, pl] of Object.entries(manual && isObj(manual.placements) ? manual.placements : {})) {
+    if (!screenIds.has(id) || !isObj(pl) || !isNum(pl.x) || !isNum(pl.y)) continue;
+    placements[id] = { x: Math.max(0, Math.round(pl.x)), y: Math.max(0, Math.round(pl.y)), ...(pl.rotated === true ? { rotated: true as const } : {}) };
+  }
+  const size = manual && isObj(manual.size) && isNum(manual.size.width) && isNum(manual.size.height) && manual.size.width >= 1 && manual.size.height >= 1
+    ? { width: Math.round(manual.size.width), height: Math.round(manual.size.height) }
+    : null;
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
     name: typeof raw.name === 'string' ? raw.name : `Delivery ${i + 1}`,
@@ -238,6 +247,8 @@ function parseDelivery(raw: unknown, i: number, rasterIds: Set<string>, legacyGr
     allowRotation: raw.allowRotation === true,
     defaultSource: raw.defaultSource === 'native' ? 'native' : 'scaled',
     overrides,
+    ...(raw.arrangement === 'manual' ? { arrangement: 'manual' as const } : {}),
+    ...(manual ? { manual: { size, placements } } : {}),
   };
 }
 

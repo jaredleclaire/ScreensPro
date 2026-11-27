@@ -75,6 +75,7 @@ function edit(project: Project, action: Action): Project {
           ...d,
           screenIds: d.screenIds && d.screenIds.filter((id) => !gone.has(id)),
           overrides: Object.fromEntries(Object.entries(d.overrides).filter(([id]) => !gone.has(id))),
+          ...(d.manual ? { manual: { ...d.manual, placements: Object.fromEntries(Object.entries(d.manual.placements).filter(([id]) => !gone.has(id))) } } : {}),
         })),
       };
     }

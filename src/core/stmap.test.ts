@@ -54,7 +54,7 @@ describe('mapPoint', () => {
 
 describe('stMap', () => {
   const layout: DeliveryLayout = {
-    rasterName: 'D', designSize: { width: 200, height: 100 }, size: { width: 60, height: 30 }, candidates: [], missing: [], fill: 0,
+    rasterName: 'D', designSize: { width: 200, height: 100 }, size: { width: 60, height: 30 }, candidates: [], missing: [], fill: 0, arrangement: 'pack', unplaced: [],
     regions: [region({})],
   };
 

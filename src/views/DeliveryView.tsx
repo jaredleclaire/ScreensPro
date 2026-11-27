@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { afterEffectsScript } from '../core/afterEffects';
 import { buildCompLayout, DEFAULT_DURATION, DEFAULT_FRAME_RATE } from '../core/comps';
-import { chooseScreens, layoutDelivery, newDelivery, pixelMapCsv, type DeliveryLayout, type Region } from '../core/delivery';
+import { chooseScreens, layoutDelivery, newDelivery, packedPlacements, pixelMapCsv, placeByHand, type DeliveryLayout, type Region } from '../core/delivery';
+import { outOfBoundsIds, overlappingIds, type Positions } from '../core/design';
 import { encodeExr } from '../core/exr';
 import { newId } from '../core/project';
 import { allTags, KIND_LABEL } from '../core/screen';
@@ -10,6 +11,7 @@ import type { Delivery, Screen, ScreenKind, Size } from '../core/types';
 import { useStore } from '../state/store';
 import { download, fileStem } from '../ui/download';
 import { Field, NumberInput, TextInput } from '../ui/fields';
+import { DesignCanvas } from './DesignCanvas';
 import { coordText, OriginMark } from './OriginMark';
 import { fmtMegapixels, fmtPercent } from './rows';
 import { TileGaps } from './TileGaps';
@@ -20,6 +22,7 @@ export function DeliveryView() {
   const { project, dispatch } = useStore();
   const [deliveryId, setDeliveryId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Set<string>>(new Set());
 
   const delivery = project.deliveries.find((d) => d.id === deliveryId) ?? project.deliveries[0] ?? null;
   const layout = useMemo(() => (delivery ? layoutDelivery(project, delivery) : null), [project, delivery]);
@@ -64,6 +67,30 @@ export function DeliveryView() {
     save({ overrides });
   };
 
+  const manual = layout.arrangement === 'manual';
+  const included = new Set(layout.regions.map((r) => r.id));
+
+  /**
+   * Change hand placements. Every screen in the layout is pinned where it is shown first,
+   * so screens that were only packed below the placed ones don't move when others do.
+   */
+  const place = (patch: Map<string, { x?: number; y?: number; rotated?: boolean }>) => {
+    const placements = { ...delivery.manual?.placements };
+    for (const r of layout.regions) {
+      const next = { x: r.dst.x, y: r.dst.y, rotated: r.rotated, ...patch.get(r.id) };
+      placements[r.id] = { x: Math.max(0, Math.round(next.x)), y: Math.max(0, Math.round(next.y)), ...(next.rotated ? { rotated: true as const } : {}) };
+    }
+    save({ manual: { size: delivery.manual?.size ?? null, placements } });
+  };
+  const move = (positions: Positions) => place(positions);
+  // Turned about the top-left corner.
+  const rotate = (ids: string[]) => place(new Map(ids.map((id) => [id, { rotated: !layout.regions.find((r) => r.id === id)?.rotated }])));
+  const setManualSize = (size: Size | null) => save({ manual: { size, placements: delivery.manual?.placements ?? {} } });
+
+  const overlapping = manual ? overlappingIds(layout.regions.map((r) => ({ id: r.id, ...r.dst }))) : new Set<string>();
+  const outside = manual ? outOfBoundsIds(layout.regions.map((r) => ({ id: r.id, ...r.dst })), layout.size) : new Set<string>();
+  const names = (ids: Iterable<string>) => layout.regions.filter((r) => new Set(ids).has(r.id)).map((r) => r.screen.name).join(', ');
+
   const duplicate = () => {
     const names = new Set(project.deliveries.map((d) => d.name));
     let name = `${delivery.name} copy`;
@@ -106,25 +133,70 @@ export function DeliveryView() {
           <ScreenPicker delivery={delivery} layout={layout} onChange={(screenIds) => save({ screenIds })} />
 
           <fieldset>
-            <legend>Packing</legend>
-            <Field label="Pack screens at">
+            <legend>Layout</legend>
+            <div className="segmented" role="group" aria-label="Layout">
+              <button type="button" aria-pressed={!manual} onClick={() => save({ arrangement: undefined })}>
+                Pack automatically
+              </button>
+              <button type="button" aria-pressed={manual} onClick={() => !manual && dispatch({ type: 'saveDelivery', delivery: placeByHand(project, delivery) })}>
+                Place by hand
+              </button>
+            </div>
+            <span className="field-hint">
+              {manual
+                ? 'Drag screens on the raster, or type positions in the pixel map. Your placement is kept if you switch back to packing.'
+                : 'Screens are packed into the smallest raster found, and repacked whenever something changes.'}
+            </span>
+            <Field label={manual ? 'Screen size' : 'Pack screens at'}>
               <select value={delivery.defaultSource} onChange={(e) => save({ defaultSource: e.target.value as Delivery['defaultSource'] })}>
                 <option value="scaled">Design (scaled) size</option>
                 <option value="native">Native resolution</option>
               </select>
             </Field>
-            <div className="pair">
-              <Field label="Padding (px)" hint="Gap between screens.">
-                <NumberInput value={delivery.padding} integer min={0} onCommit={(padding) => save({ padding })} />
-              </Field>
-              <Field label="Align to (px)" hint="Positions snap to multiples.">
-                <NumberInput value={delivery.align} integer min={1} onCommit={(align) => save({ align })} />
-              </Field>
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={delivery.allowRotation} onChange={(e) => save({ allowRotation: e.target.checked })} />
-              Allow 90° rotation
-            </label>
+            {manual ? (
+              <>
+                <Field label="Raster size">
+                  <select value={delivery.manual?.size ? 'fixed' : 'fit'} onChange={(e) => setManualSize(e.target.value === 'fixed' ? { width: Math.max(1, layout.size.width), height: Math.max(1, layout.size.height) } : null)}>
+                    <option value="fit">Fit the screens</option>
+                    <option value="fixed">Fixed size</option>
+                  </select>
+                </Field>
+                {delivery.manual?.size && (
+                  <div className="pair">
+                    <Field label="Width (px)">
+                      <NumberInput value={delivery.manual.size.width} integer min={1} onCommit={(width) => setManualSize({ ...delivery.manual!.size!, width })} />
+                    </Field>
+                    <Field label="Height (px)">
+                      <NumberInput value={delivery.manual.size.height} integer min={1} onCommit={(height) => setManualSize({ ...delivery.manual!.size!, height })} />
+                    </Field>
+                  </div>
+                )}
+                <Field label="Snap to grid (px)" hint="Dragged and nudged screens land on multiples.">
+                  <NumberInput value={delivery.align} integer min={1} onCommit={(align) => save({ align })} />
+                </Field>
+                <div className="field">
+                  <button type="button" disabled={!layout.regions.length} onClick={() => save({ manual: { size: delivery.manual?.size ?? null, placements: { ...delivery.manual?.placements, ...packedPlacements(project, delivery) } } })}>
+                    Start over from the packed layout
+                  </button>
+                  <span className="field-hint">Uses the padding and rotation settings from automatic packing.</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="pair">
+                  <Field label="Padding (px)" hint="Gap between screens.">
+                    <NumberInput value={delivery.padding} integer min={0} onCommit={(padding) => save({ padding })} />
+                  </Field>
+                  <Field label="Align to (px)" hint="Positions snap to multiples.">
+                    <NumberInput value={delivery.align} integer min={1} onCommit={(align) => save({ align })} />
+                  </Field>
+                </div>
+                <label className="check">
+                  <input type="checkbox" checked={delivery.allowRotation} onChange={(e) => save({ allowRotation: e.target.checked })} />
+                  Allow 90° rotation
+                </label>
+              </>
+            )}
           </fieldset>
 
           <StMapExport layout={layout} name={delivery.name} />
@@ -159,6 +231,21 @@ export function DeliveryView() {
             Download pixel map (CSV)
           </button>
         </div>
+        {manual && layout.unplaced.length > 0 && (
+          <div className="notice" role="status">
+            Not placed yet, so packed below the others: {names(layout.unplaced)}. Drag them where they go.
+          </div>
+        )}
+        {overlapping.size > 0 && (
+          <div className="notice" role="status">
+            ⚠ Overlapping: {names(overlapping)}
+          </div>
+        )}
+        {outside.size > 0 && (
+          <div className="notice" role="status">
+            ⚠ Outside the {layout.size.width} × {layout.size.height} raster: {names(outside)}
+          </div>
+        )}
         {layout.missing.length > 0 && (
           <div className="notice" role="status">
             ⚠ Chosen for this delivery but not in the design raster, so left out: {layout.missing.map((s) => s.name).join(', ')}
@@ -168,8 +255,40 @@ export function DeliveryView() {
           <p className="empty">This delivery has no screens. {layout.candidates.length ? 'Tick the screens to include in the panel on the left.' : 'The design raster is empty.'}</p>
         ) : (
           <>
-            <Preview layout={layout} name={delivery.name} activeId={activeId} onActive={setActiveId} />
-            <PixelMap layout={layout} delivery={delivery} activeId={activeId} onActive={setActiveId} setOverride={setOverride} />
+            {manual ? (
+              <DesignCanvas
+                fitKey={`${delivery.id}:manual`}
+                label="Delivery raster"
+                name={delivery.name}
+                rects={layout.regions.map((r) => ({ id: r.id, screen: r.screen, rotated: r.rotated, ...r.dst }))}
+                size={layout.size}
+                selection={selection}
+                flagged={new Set([...overlapping, ...outside])}
+                snap
+                grid={delivery.align}
+                highlight={activeId}
+                onSelect={setSelection}
+                onMove={move}
+                onRotate={rotate}
+                onRemove={(ids) => {
+                  const gone = new Set(ids);
+                  save({ screenIds: chooseScreens(layout, [...included].filter((id) => !gone.has(id))) });
+                  setSelection(new Set());
+                }}
+              />
+            ) : (
+              <Preview layout={layout} name={delivery.name} activeId={activeId} onActive={setActiveId} />
+            )}
+            <PixelMap
+              layout={layout}
+              delivery={delivery}
+              activeId={activeId}
+              selection={manual ? selection : undefined}
+              onActive={setActiveId}
+              setOverride={setOverride}
+              onMove={(id, x, y) => place(new Map([[id, { x, y }]]))}
+              onRotate={(id) => rotate([id])}
+            />
           </>
         )}
       </div>
@@ -374,11 +493,16 @@ interface PixelMapProps {
   layout: DeliveryLayout;
   delivery: Delivery;
   activeId: string | null;
+  /** Placed by hand: the screens selected on the canvas. */
+  selection?: ReadonlySet<string>;
   onActive: (id: string | null) => void;
   setOverride: (id: string, patch: { source?: 'scaled' | 'native' | undefined; lockRotation?: boolean }) => void;
+  onMove: (id: string, x: number, y: number) => void;
+  onRotate: (id: string) => void;
 }
 
-function PixelMap({ layout, delivery, activeId, onActive, setOverride }: PixelMapProps) {
+function PixelMap({ layout, delivery, activeId, selection, onActive, setOverride, onMove, onRotate }: PixelMapProps) {
+  const manual = layout.arrangement === 'manual';
   return (
     <div className="pixel-map">
       <table className="grid">
@@ -395,7 +519,7 @@ function PixelMap({ layout, delivery, activeId, onActive, setOverride }: PixelMa
           {layout.regions.map((r) => {
             const o = delivery.overrides[r.id] ?? {};
             return (
-              <tr key={r.id} className={r.id === activeId ? 'selected' : undefined} onPointerEnter={() => onActive(r.id)} onPointerLeave={() => onActive(null)}>
+              <tr key={r.id} className={r.id === activeId || selection?.has(r.id) ? 'selected' : undefined} onPointerEnter={() => onActive(r.id)} onPointerLeave={() => onActive(null)}>
                 <td className="name-cell">
                   <span className="swatch" style={{ background: r.screen.color }} />
                   {r.screen.name}
@@ -413,9 +537,27 @@ function PixelMap({ layout, delivery, activeId, onActive, setOverride }: PixelMa
                   </select>
                 </td>
                 <td className="num">{rectText(r.src)}</td>
-                <td className="num">{rectText(r.dst)}</td>
+                <td className="num">
+                  {manual ? (
+                    <span className="xy-cell">
+                      <NumberInput className="cell-input" ariaLabel={`${r.screen.name} delivery x`} value={r.dst.x} integer min={0} onCommit={(x) => onMove(r.id, x, r.dst.y)} />
+                      ,
+                      <NumberInput className="cell-input" ariaLabel={`${r.screen.name} delivery y`} value={r.dst.y} integer min={0} onCommit={(y) => onMove(r.id, r.dst.x, y)} />
+                      <span>
+                        · {r.dst.width} × {r.dst.height}
+                      </span>
+                    </span>
+                  ) : (
+                    rectText(r.dst)
+                  )}
+                </td>
                 <td>
-                  {delivery.allowRotation ? (
+                  {manual ? (
+                    <label className="check">
+                      <input type="checkbox" checked={r.rotated} onChange={() => onRotate(r.id)} />
+                      90° clockwise
+                    </label>
+                  ) : delivery.allowRotation ? (
                     <label className="check">
                       <input type="checkbox" checked={!!o.lockRotation} onChange={(e) => setOverride(r.id, { lockRotation: e.target.checked })} />
                       Lock

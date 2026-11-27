@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseScreens, layoutDelivery, newDelivery, pixelMapCsv } from './delivery';
+import { chooseScreens, layoutDelivery, newDelivery, packedPlacements, pixelMapCsv, placeByHand } from './delivery';
 import { addScreens, newDesignRaster } from './design';
 import { emptyProject, parseProject, serializeProject } from './project';
 import type { FixedScreen, Project } from './types';
@@ -118,6 +118,57 @@ describe('delivery', () => {
     expect(loaded.deliveries.map((d) => d.name)).toEqual(['Keep', 'Stale']);
     expect(loaded.deliveries[1].screenIds).toEqual(['a']);
     expect(loaded.deliveries[1].overrides).toEqual({});
+  });
+
+  it('places screens by hand, rotated about their top-left corner', () => {
+    const p = fixture();
+    const d = { ...newDelivery('M', p.designRasters[0].id), arrangement: 'manual' as const, manual: { size: null, placements: { a: { x: 0, y: 0 }, b: { x: 500, y: 10, rotated: true as const }, c: { x: 0, y: 300 } } } };
+    const l = layoutDelivery(p, d)!;
+    expect(l.arrangement).toBe('manual');
+    expect(l.regions.map((r) => [r.id, r.dst, r.rotated])).toEqual([
+      ['a', { x: 0, y: 0, width: 300, height: 150 }, false],
+      ['b', { x: 500, y: 10, width: 200, height: 100 }, true],
+      ['c', { x: 0, y: 300, width: 300, height: 50 }, false],
+    ]);
+    // Fits the screens from the origin, or keeps a fixed size.
+    expect(l.size).toEqual({ width: 700, height: 350 });
+    expect(layoutDelivery(p, { ...d, manual: { ...d.manual, size: { width: 3840, height: 2160 } } })!.size).toEqual({ width: 3840, height: 2160 });
+    // Packing ignores the hand placement but keeps it.
+    const packed = layoutDelivery(p, { ...d, arrangement: undefined })!;
+    expect(packed.size.width * packed.size.height).toBe(80000);
+  });
+
+  it('packs screens that have no hand placement under the placed ones', () => {
+    const p = fixture();
+    const d = { ...newDelivery('M', p.designRasters[0].id), align: 8, arrangement: 'manual' as const, manual: { size: null, placements: { a: { x: 0, y: 0 } } } };
+    const l = layoutDelivery(p, d)!;
+    expect(l.unplaced).toEqual(['b', 'c']);
+    for (const r of l.regions.filter((r) => r.id !== 'a')) expect(r.dst.y).toBeGreaterThanOrEqual(152);
+  });
+
+  it('starts hand placement from the packed layout, and restores it after packing in between', () => {
+    const p = fixture();
+    const d = newDelivery('M', p.designRasters[0].id);
+    const first = placeByHand(p, d);
+    expect(first.manual!.placements).toEqual(packedPlacements(p, d));
+    expect(layoutDelivery(p, first)!.regions.map((r) => r.dst)).toEqual(layoutDelivery(p, d)!.regions.map((r) => r.dst));
+    const moved = { ...first, arrangement: undefined, manual: { size: null, placements: { ...first.manual!.placements, a: { x: 999, y: 0 } } } };
+    expect(placeByHand(p, moved).manual!.placements.a).toEqual({ x: 999, y: 0 });
+  });
+
+  it('saves and reloads a hand placement, dropping screens that are gone', () => {
+    const p = fixture();
+    const id = p.designRasters[0].id;
+    p.deliveries = [{ ...newDelivery('M', id), arrangement: 'manual', manual: { size: { width: 1920, height: 1080 }, placements: { a: { x: 4, y: 8, rotated: true }, b: { x: 0, y: 0 } } } }];
+    expect(parseProject(serializeProject(p))).toEqual(p);
+    const raw = JSON.parse(serializeProject(p));
+    raw.deliveries[0].manual.placements.ghost = { x: 1, y: 1 };
+    raw.deliveries[0].manual.size = { width: 0, height: 5 };
+    const loaded = parseProject(JSON.stringify(raw)).deliveries[0];
+    expect(Object.keys(loaded.manual!.placements)).toEqual(['a', 'b']);
+    expect(loaded.manual!.size).toBeNull();
+    // A packed delivery saves no trace of hand placement.
+    expect(Object.keys(JSON.parse(serializeProject({ ...p, deliveries: [newDelivery('P', id)] })).deliveries[0])).not.toContain('arrangement');
   });
 
   it('turns the shared groups of older projects into a screen list on each delivery', () => {
