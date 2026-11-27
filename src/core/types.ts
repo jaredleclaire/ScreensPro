@@ -317,4 +317,17 @@ export interface Project {
   model: SetModel | null;
   /** Shown in spec sheet headers and, optionally, on test patterns. */
   logo: Logo | null;
+  /** Where 3D views open, reset to and print from. Set on the 3D tab. Omitted = framed to fit the scene. */
+  camera?: ViewCamera;
+}
+
+/** An orbit camera around `target`, in the 3D views' meters with y up. Angles in radians. */
+export interface ViewCamera {
+  /** Turn around the vertical axis; 0 looks along -z from the +z side. */
+  yaw: number;
+  /** Height above the horizontal, from -0.2 (just below) to 1.55 (nearly straight down). */
+  pitch: number;
+  /** Distance from the target. */
+  dist: number;
+  target: [number, number, number];
 }

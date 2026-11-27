@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { sceneFor } from '../core/scene';
 import { assignSurface, modelSurfaces, readModel, resolveSurfaces, screensOnModel, viewerSurfaces, type ResolvedSurface, type SurfaceSource, type UvFit } from '../core/surfaces';
 import { MODEL_PATTERN_SIDE } from '../render/surfacePatterns';
 import { useStore } from '../state/store';
 import { SetModelControl } from './SetModelControl';
 import { usePatternImages } from './usePatternImages';
+import type { ViewerHandle } from '../viewer/viewer.js';
 import { Viewer3D } from './Viewer3D';
 
 /** The docs page on naming and UV mapping a model's screen surfaces. */
@@ -37,7 +38,8 @@ type Filter = 'screens' | 'all';
 /** The 3D tab: the set model, and which of its surfaces show which screen's test pattern. */
 export function ModelView() {
   const { project, dispatch } = useStore();
-  const { model, screens } = project;
+  const { model, screens, camera } = project;
+  const viewer = useRef<ViewerHandle | null>(null);
   const read = readModel(model);
   const glb = read?.glb ?? null;
 
@@ -48,7 +50,12 @@ export function ModelView() {
 
   const onModel = useMemo(() => screensOnModel(resolved, screens), [resolved, screens]);
   const patterns = usePatternImages(project, onModel, MODEL_PATTERN_SIDE);
-  const { scene, unplaced } = sceneFor(screens, model);
+  const { scene, unplaced } = sceneFor(screens, model, camera);
+  const hasScene = !!scene.model || scene.screens.length > 0;
+  const useCurrentView = () => {
+    const now = viewer.current?.getCamera();
+    if (now) dispatch({ type: 'setCamera', camera: now });
+  };
   const shown = useMemo(() => (scene.model ? { ...scene, surfaces: viewerSurfaces(resolved, patterns) } : scene), [scene, resolved, patterns]);
 
   const [filter, setFilter] = useState<Filter>('screens');
@@ -105,6 +112,23 @@ export function ModelView() {
             </fieldset>
           )}
 
+          {hasScene && (
+            <fieldset>
+              <legend>Default view</legend>
+              <span className="field-hint">
+                {camera ? 'Set by hand.' : 'Framed to fit the whole scene.'} The 3D view opens here and Reset comes back here. Spec sheets print the 3D view from it, and their HTML exports open at it.
+              </span>
+              <div className="block-add">
+                <button type="button" onClick={useCurrentView}>
+                  Use the current view
+                </button>
+                <button type="button" disabled={!camera} onClick={() => dispatch({ type: 'setCamera', camera: null })}>
+                  Fit to scene
+                </button>
+              </div>
+            </fieldset>
+          )}
+
           {!model && (
             <span className="field-hint">
               The set model is made in Blender or another 3D tool and imported here. Either texture its screens there, or name each screen surface after a screen and ScreensPro puts that screen's test pattern on it.{' '}
@@ -125,9 +149,9 @@ export function ModelView() {
           <p className="empty">Loading the set model…</p>
         ) : scene.model || scene.screens.length ? (
           <>
-            <Viewer3D scene={shown} className="viewer model-viewer" />
+            <Viewer3D scene={shown} className="viewer model-viewer" handle={viewer} />
             <p className="viewer-caption">
-              Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom, double-click to reset.
+              Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom, double-click to reset. Framed as spec sheets show it.
               {!scene.model && ` No set model, so this shows the screens that have a position as rectangles over a 1 m floor grid${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}.`}
             </p>
           </>

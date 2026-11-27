@@ -52,6 +52,14 @@ describe('HTML spec export', () => {
     expect(html).not.toContain('1 m floor grid');
   });
 
+  it('opens at the default view when the project has one', () => {
+    const p = project();
+    p.camera = { yaw: 2, pitch: 0.5, dist: 30, target: [1, 2, 3] };
+    const html = specHtml(p, p.specSheets[0]);
+    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
+    expect(scene.camera).toEqual(p.camera);
+  });
+
   it('leaves the viewer out when no screen has a position', () => {
     const p = project();
     for (const s of p.screens) delete s.placement;

@@ -98,6 +98,17 @@ describe('scale', () => {
 });
 
 describe('project', () => {
+  it('keeps the default 3D view, and drops one it cannot use', () => {
+    const p = demoProject();
+    p.camera = { yaw: 1.2, pitch: 0.4, dist: 18.5, target: [0.5, 2, -1] };
+    expect(parseProject(serializeProject(p))).toEqual(p);
+    const raw = JSON.parse(serializeProject(p));
+    raw.camera = { yaw: 1, pitch: 0.3, dist: 0, target: [0, 0, 0] };
+    expect(parseProject(JSON.stringify(raw)).camera).toBeUndefined();
+    raw.camera = { yaw: 1, pitch: 9, dist: 4, target: [0, 1, 0] };
+    expect(parseProject(JSON.stringify(raw)).camera).toEqual({ yaw: 1, pitch: 1.55, dist: 4, target: [0, 1, 0] });
+  });
+
   it('round-trips through JSON', () => {
     const p = demoProject();
     expect(parseProject(serializeProject(p))).toEqual(p);

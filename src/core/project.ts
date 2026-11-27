@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment } from './types';
+import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment, type ViewCamera } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -411,5 +411,14 @@ function parseCurrent(raw: Record<string, unknown>): Project {
   const deliveryIds = new Set(deliveries.map((d) => d.id));
   const specSheets = (Array.isArray(raw.specSheets) ? raw.specSheets : []).map((x, i) => parseSheet(x, i, deliveryIds)).filter((x) => x !== null);
 
-  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model), logo: parseLogo(raw.logo) };
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model), logo: parseLogo(raw.logo), ...withCamera(parseCamera(raw.camera)) };
+}
+
+const withCamera = (camera: ViewCamera | null) => (camera ? { camera } : {});
+
+export function parseCamera(raw: unknown): ViewCamera | null {
+  if (!isObj(raw) || !Array.isArray(raw.target) || raw.target.length !== 3 || !raw.target.every(isNum)) return null;
+  if (!isNum(raw.yaw) || !isNum(raw.pitch) || !isNum(raw.dist) || raw.dist <= 0) return null;
+  const [x, y, z] = raw.target as number[];
+  return { yaw: raw.yaw, pitch: Math.min(1.55, Math.max(-0.2, raw.pitch)), dist: raw.dist, target: [x, y, z] };
 }

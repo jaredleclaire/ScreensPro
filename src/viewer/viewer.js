@@ -436,7 +436,7 @@ export function mountViewer(host, scene) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
   if (!gl) {
     host.textContent = 'The 3D view needs WebGL 2, which this browser does not provide.';
-    return { setSurfaces() {}, destroy() {} };
+    return { setSurfaces() {}, setSpin() {}, getCamera: () => null, setHome() {}, destroy() {} };
   }
 
   const compile = (type, src) => {
@@ -586,13 +586,16 @@ export function mountViewer(host, scene) {
   const grid = model ? null : gridLines(bounds);
   const gridBuf = grid ? buffer(gl.ARRAY_BUFFER, grid) : null;
 
-  // The camera frames everything, or the part of the scene the page asks for.
+  // The camera frames everything, or the part of the scene the page asks for, unless the
+  // page gives a view of its own. Zoom limits and clipping stay set by the framing.
   const framed = scene.frame || bounds;
   const center = [0, 1, 2].map((i) => (framed.min[i] + framed.max[i]) / 2);
   const radius = Math.max(0.5, Math.hypot(...sub(framed.max, framed.min)) / 2);
   const FOV = (35 * Math.PI) / 180;
-  const home = { yaw: 0.45, pitch: 0.32, dist: (radius / Math.sin(FOV / 2)) * 0.8, target: center };
-  let cam = { ...home, target: [...home.target] };
+  const fitted = { yaw: 0.45, pitch: 0.32, dist: (radius / Math.sin(FOV / 2)) * 0.8, target: center };
+  const copyCam = (c) => ({ yaw: c.yaw, pitch: c.pitch, dist: c.dist, target: [...c.target] });
+  let home = copyCam(scene.camera || fitted);
+  let cam = copyCam(home);
 
   // An optional slow turn around the stage, for pages that show the viewer unattended.
   // It stops for good once the camera is moved by hand, until the view is reset.
@@ -600,7 +603,7 @@ export function mountViewer(host, scene) {
   let spinWanted = false;
   let handled = false;
   let lastTime = 0;
-  const spinning = () => spinWanted && !handled && !drag;
+  const spinning = () => spinWanted && !handled && !drag && !beforePrint;
 
   function draw(time) {
     frame = 0;
@@ -627,7 +630,7 @@ export function mountViewer(host, scene) {
     const view = lookAt(eye, cam.target);
     cam.right = view.right;
     cam.up = view.up;
-    const vp = mul(perspective(FOV, w / h, Math.max(0.02, cam.dist / 500), cam.dist + radius * 6), view.m);
+    const vp = mul(perspective(FOV, w / h, Math.max(0.02, cam.dist / 500), cam.dist + Math.hypot(...sub(cam.target, center)) + radius * 6), view.m);
     gl.uniform3fv(U.uEye, eye);
 
     const useTextures = (base, emissive) => {
@@ -748,14 +751,33 @@ export function mountViewer(host, scene) {
 
   const zoom = (factor) => {
     handled = true;
-    cam.dist = Math.min(home.dist * 6, Math.max(home.dist / 40, cam.dist * factor));
+    cam.dist = Math.min(fitted.dist * 6, Math.max(fitted.dist / 40, cam.dist * factor));
     redraw();
   };
   const reset = () => {
-    cam = { ...home, target: [...home.target] };
+    cam = copyCam(home);
     handled = false;
     redraw();
   };
+
+  // Print always shows the home view, whatever the reader has orbited to; the view comes back after.
+  let beforePrint = null;
+  const onBeforePrint = () => {
+    if (beforePrint) return;
+    beforePrint = cam;
+    cam = copyCam(home);
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    draw();
+  };
+  const onAfterPrint = () => {
+    if (!beforePrint) return;
+    cam = beforePrint;
+    beforePrint = null;
+    redraw();
+  };
+  window.addEventListener('beforeprint', onBeforePrint);
+  window.addEventListener('afterprint', onAfterPrint);
 
   const onDown = (e) => {
     drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2 };
@@ -816,8 +838,18 @@ export function mountViewer(host, scene) {
       spinWanted = !!on;
       redraw();
     },
+    getCamera() {
+      return copyCam(beforePrint || cam);
+    },
+    setHome(camera) {
+      home = copyCam(camera || fitted);
+      // A view nobody has moved follows its home; one moved by hand stays put.
+      if (!handled) reset();
+    },
     destroy() {
       destroyed = true;
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
       if (frame) cancelAnimationFrame(frame);
       if (observer) observer.disconnect();
       const lose = gl.getExtension('WEBGL_lose_context');

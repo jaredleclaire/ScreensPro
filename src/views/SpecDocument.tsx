@@ -39,7 +39,7 @@ export function sheetTemplates(project: Project, sheet: SpecSheet): Template[] {
 export function sheetScene(project: Project, sheet: SpecSheet, patterns: Record<string, string> = {}) {
   const templates = sheetTemplates(project, sheet);
   const rows = screensInUse(templates.flatMap((t) => (t.layout ? [{ name: t.delivery.name, layout: t.layout }] : [])));
-  const { scene, unplaced } = sceneFor(rows.map((r) => r.screen), project.model);
+  const { scene, unplaced } = sceneFor(rows.map((r) => r.screen), project.model, project.camera);
   const surfaces = scene.model ? viewerSurfaces(projectSurfaces(project.model, project.screens), patterns) : [];
   return { templates, rows, unplaced, scene: surfaces.length ? { ...scene, surfaces } : scene };
 }

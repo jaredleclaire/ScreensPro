@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { loadProject, serializeProject } from '../core/project';
 import { keepDeliveries } from '../core/spec';
-import { FORMAT_VERSION, type Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet } from '../core/types';
+import { FORMAT_VERSION, type Delivery, DesignRaster, Logo, Project, ProjectSettings, Screen, SetModel, SpecSheet, ViewCamera } from '../core/types';
 import { DEMO_MODEL, demoModelData, demoProjectWithModel, isDemoModelWaiting } from './demoModel';
 import { loadModelData, saveModelData } from './modelStore';
 
@@ -39,6 +39,8 @@ type Action =
   | { type: 'deleteSheet'; id: string }
   | { type: 'setModel'; model: SetModel | null }
   | { type: 'setLogo'; logo: Logo | null }
+  /** The default 3D view, or null for framing that fits the scene. */
+  | { type: 'setCamera'; camera: ViewCamera | null }
   /** `for` is the waiting model the data belongs to: data arriving after another project has opened is dropped. */
   | { type: 'hydrateModel'; data: string | null; for?: SetModel }
   | { type: 'undo' }
@@ -110,6 +112,10 @@ function edit(project: Project, action: Action): Project {
       return { ...project, model: action.model };
     case 'setLogo':
       return { ...project, logo: action.logo };
+    case 'setCamera': {
+      const { camera: _old, ...rest } = project;
+      return action.camera ? { ...rest, camera: action.camera } : rest;
+    }
     default:
       return project;
   }

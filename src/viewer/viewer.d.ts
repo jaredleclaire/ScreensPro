@@ -31,6 +31,16 @@ export interface ViewerScene {
   surfaces?: ViewerSurface[];
   /** The box the camera frames at the start and on reset, in meters. Omitted = the whole scene. */
   frame?: { min: [number, number, number]; max: [number, number, number] };
+  /** The view at the start, on reset and in print, in place of framing `frame`. */
+  camera?: ViewerCamera;
+}
+
+/** An orbit camera around `target`, in meters with y up. Angles in radians. */
+export interface ViewerCamera {
+  yaw: number;
+  pitch: number;
+  dist: number;
+  target: [number, number, number];
 }
 
 export interface GlbStats {
@@ -63,6 +73,10 @@ export interface ViewerHandle {
   setSurfaces(surfaces: ViewerSurface[] | undefined): void;
   /** Turn the camera slowly around the stage until it is moved by hand. Off by default. */
   setSpin(on: boolean): void;
+  /** Where the camera is now. Null when the browser has no WebGL 2. */
+  getCamera(): ViewerCamera | null;
+  /** Change the view used on reset and in print; undefined = framed to fit. A view not yet moved by hand goes there. */
+  setHome(camera: ViewerCamera | undefined): void;
   destroy(): void;
 }
 
