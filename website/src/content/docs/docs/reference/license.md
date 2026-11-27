@@ -17,7 +17,7 @@ ScreensPro is provided as is, with no warranty of any kind. Check its numbers, r
 
 ## Your Data
 
-ScreensPro runs entirely in your browser. There is no server and no account, and nothing you enter or import is uploaded anywhere: projects, logos and set models stay on your computer, autosaved in your browser's storage until you save them to a file. The site has no analytics and sets no tracking cookies.
+ScreensPro runs entirely in your browser. There is no server and no account, and nothing you enter or import is uploaded anywhere: projects, logos and set models stay on your computer, autosaved in your browser's storage until you save them to a file. The site has no analytics and sets no tracking cookies. Nothing is loaded from other sites: the fonts and scripts all come from screenspro.app itself. The Buy Me a Coffee button is a plain link, so Buy Me a Coffee only hears from you if you click it.
 
 The site is hosted on GitHub Pages, which, like any web host, may log the addresses of visitors. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
