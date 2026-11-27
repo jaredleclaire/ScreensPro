@@ -50,9 +50,7 @@ export function DesignView() {
   /** Lay `next` out from the set and say what happened. */
   const fromSet = (next: DesignRaster): DesignRaster => {
     const out = layoutFromFront(next, project.screens, front, gap);
-    const by = new Set(out.placed.map((id) => front.get(id)!.from));
-    const source = by.size === 2 ? 'the set model and screen positions' : by.has('model') ? 'the set model' : 'screen positions';
-    const text = `${out.placed.length} ${out.placed.length === 1 ? 'screen' : 'screens'} placed from ${source}` +
+    const text = `${out.placed.length} ${out.placed.length === 1 ? 'screen' : 'screens'} placed from the set model` +
       (out.unplaced.length ? ` · ${out.unplaced.length} with no place in the set put underneath` : '');
     setNote({ rasterId: next.id, text });
     return out.raster;
@@ -178,8 +176,8 @@ export function DesignView() {
             disabled={!rects.some((r) => front.has(r.id))}
             title={
               rects.some((r) => front.has(r.id))
-                ? 'Place each screen where it sits in a front view of the set (the 3D model, or the screens’ own positions), at this raster’s density'
-                : 'No screen in this raster has a place in the set. Import a set model on the 3D tab, or give screens a position on the Screens tab.'
+                ? 'Place each screen where it sits in a front view of the set model, at this raster’s density'
+                : 'No screen in this raster is on the set model. Import a set model on the 3D tab, and name or set its screen surfaces there.'
             }
             onClick={() => setRaster(fromSet(raster))}
           >
@@ -202,7 +200,7 @@ export function DesignView() {
             <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
             Snap to edges and centers
           </label>
-          <label className="inline" title={anyInSet ? 'Draw the set’s front view behind the screens, at this raster’s density, to line them up by hand' : 'Nothing in the set to show: import a set model on the 3D tab, or give screens a position'}>
+          <label className="inline" title={anyInSet ? 'Draw the set’s front view behind the screens, at this raster’s density, to line them up by hand' : 'Nothing in the set to show: import a set model on the 3D tab'}>
             <input
               type="checkbox"
               checked={showFront && anyInSet}

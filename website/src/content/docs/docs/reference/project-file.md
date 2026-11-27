@@ -9,10 +9,10 @@ A project is a single JSON file. **Save** downloads it and **Open…** loads it.
 
 | Key | Contents |
 |---|---|
-| `schema` | `screenspro/1` |
+| `schema` | `screenspro/2` |
 | `name` | Project name. |
 | `settings` | Default density and unit, rounding, and the display unit. |
-| `screens` | Every screen: kind, sizes, tags, color, notes, optional position and scale mode. |
+| `screens` | Every screen: kind, sizes, tags, color, notes and optional scale mode. |
 | `designRasters` | Each raster's density, size, the screens placed in it, and where the set's front view sits in it once recorded. |
 | `deliveries` | Each delivery's design raster, screen list and packing settings. |
 | `specSheets` | Each sheet's sections, chosen deliveries and issued revisions. |

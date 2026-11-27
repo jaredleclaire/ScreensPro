@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { demoProject, duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
 import { describeScale, designSize, resolveScale, roundToEven, scaleFactor } from './scale';
 import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm, removedRects, tileCount, totalPixels, withRemoved } from './screen';
-import { sceneFor } from './scene';
 import type { FixedScreen, LedScreen, ScaleContext } from './types';
 import { convert } from './units';
 
@@ -188,9 +187,5 @@ describe('removed tiles in a drawing', () => {
       { x: 50, y: 0, width: 50, height: 100 },
       { x: 0, y: 300, width: 50, height: 100 },
     ]);
-  });
-  it('passes holes to the 3D scene as fractions of the face', () => {
-    expect(sceneFor([s]).scene.screens[0].holes).toEqual([{ x: 0, y: 0, w: 0.25, h: 0.5 }, { x: 0.75, y: 0.5, w: 0.25, h: 0.5 }]);
-    expect('holes' in sceneFor([demoProject().screens[1]]).scene.screens[0]).toBe(false);
   });
 });

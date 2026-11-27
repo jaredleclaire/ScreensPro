@@ -50,13 +50,13 @@ export function ModelView() {
 
   const onModel = useMemo(() => screensOnModel(resolved, screens), [resolved, screens]);
   const patterns = usePatternImages(project, onModel, MODEL_PATTERN_SIDE);
-  const { scene, unplaced } = sceneFor(screens, model, camera);
-  const hasScene = !!scene.model || scene.screens.length > 0;
+  const scene = sceneFor(model, camera);
+  const hasScene = !!scene;
   const useCurrentView = () => {
     const now = viewer.current?.getCamera();
     if (now) dispatch({ type: 'setCamera', camera: now });
   };
-  const shown = useMemo(() => (scene.model ? { ...scene, surfaces: viewerSurfaces(resolved, patterns) } : scene), [scene, resolved, patterns]);
+  const shown = useMemo(() => (scene ? { ...scene, surfaces: viewerSurfaces(resolved, patterns) } : null), [scene, resolved, patterns]);
 
   const [filter, setFilter] = useState<Filter>('screens');
   const [query, setQuery] = useState('');
@@ -147,18 +147,17 @@ export function ModelView() {
           </p>
         ) : model && !model.data ? (
           <p className="empty">Loading the set model…</p>
-        ) : scene.model || scene.screens.length ? (
+        ) : shown ? (
           <>
             <Viewer3D scene={shown} className="viewer model-viewer" handle={viewer} />
             <p className="viewer-caption">
               Drag to orbit, shift-drag to pan, pinch or ctrl-scroll to zoom, double-click to reset. Framed as spec sheets show it.
-              {!scene.model && ` No set model, so this shows the screens that have a position as rectangles over a 1 m floor grid${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}.`}
             </p>
           </>
         ) : (
           <div className="empty-state">
             <h2>No set model</h2>
-            <p>Import a .glb of the set to see it here, on spec sheets and in their HTML exports. Without one, screens given a position on the Screens tab are shown as rectangles.</p>
+            <p>Import a .glb of the set to see it here, on spec sheets and in their HTML exports.</p>
           </div>
         )}
 

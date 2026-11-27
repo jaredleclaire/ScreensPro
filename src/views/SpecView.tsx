@@ -97,7 +97,7 @@ export function SpecView() {
     save({ deliveryIds: project.deliveries.filter((d) => chosen.has(d.id)).map((d) => d.id) });
   };
 
-  const { scene, unplaced } = sheetScene(project, sheet, patterns);
+  const { scene } = sheetScene(project, sheet, patterns);
   const exportHtml = async () => {
     // Loaded on demand: the static renderer is only needed for exports.
     const { specHtml } = await import('./exportSpec');
@@ -178,13 +178,11 @@ export function SpecView() {
                 {b.kind === 'viewer' && (
                   <>
                     <span className="field-hint">
-                      {scene.model
+                      {scene
                         ? `Shows the set model from the 3D tab${onModel.length ? `, with ${onModel.length === 1 ? "one screen's test pattern" : `${onModel.length} screens' test patterns`} on it` : ''}. `
                         : project.model
                           ? 'The set model is still loading. '
-                          : scene.screens.length
-                            ? `No set model, so this shows ${scene.screens.length} placed ${scene.screens.length === 1 ? 'screen' : 'screens'} as rectangles${unplaced ? `; ${unplaced} without a position ${unplaced === 1 ? 'is' : 'are'} left out` : ''}. Import a set model on the 3D tab. `
-                            : 'With no set model and no screen positions, this section is left out. Import a set model on the 3D tab. '}
+                          : 'With no set model, this section is left out. Import a set model on the 3D tab. '}
                       It is interactive in the HTML export and a still image in print.
                     </span>
                   </>

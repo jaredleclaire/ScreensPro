@@ -17,24 +17,6 @@ export interface LedTile {
   mmH: number;
 }
 
-/**
- * Where a screen sits in the venue. Positions are millimeters from a shared origin
- * and locate the center of the screen's bottom edge; rotations are degrees.
- * +X is to the audience's right, +Y is up, +Z is toward the audience. With no
- * rotation a screen faces the audience.
- */
-export interface Placement {
-  x: number;
-  y: number;
-  z: number;
-  /** Tilt, about the screen's bottom edge. */
-  rotX: number;
-  /** Pan: positive turns the face toward +X. */
-  rotY: number;
-  /** Roll. */
-  rotZ: number;
-}
-
 interface ScreenBase {
   id: string;
   name: string;
@@ -42,8 +24,6 @@ interface ScreenBase {
   /** Identifying color, shared by every raster and pattern the screen appears in. */
   color: string;
   notes: string;
-  /** Omitted until the screen has been placed; unplaced screens are left out of 3D views. */
-  placement?: Placement;
   /** How this screen's design resolution is derived. Omitted = density mode at the default density. */
   scale?: ScaleSpec;
 }
@@ -194,7 +174,7 @@ export type ScreenListLayout = 'table' | 'gallery' | 'both';
  *
  * text      - written by the author: labeled rows and a paragraph of prose.
  * screens   - generated: every screen the sheet's templates use.
- * viewer    - generated: a 3D view of those screens, for the ones that have a position.
+ * viewer    - generated: the set model in 3D, with those screens' test patterns on it.
  * designs   - generated: each design raster the sheet's deliveries are packed from, once, in full.
  * templates - generated: each delivery's raster, diagram and pixel map.
  * revisions - generated: the sheet's issued revisions and what changed in each.
@@ -302,7 +282,7 @@ export interface Logo {
  * written by this one (a field changes meaning, moves or is removed), and add a migration for
  * it in project.ts. New optional fields do not need a bump: older builds ignore them.
  */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 export const SCHEMA = `screenspro/${FORMAT_VERSION}` as const;
 
 export interface Project {

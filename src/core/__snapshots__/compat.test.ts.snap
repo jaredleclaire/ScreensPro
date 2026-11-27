@@ -1,0 +1,1123 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`project files from every format version > loads v1.screenspro.json 1`] = `
+{
+  "deliveries": [
+    {
+      "align": 8,
+      "allowRotation": true,
+      "defaultSource": "native",
+      "designRasterId": "72h9e966",
+      "id": "i1t5y91d",
+      "name": "Full",
+      "overrides": {
+        "3wisqp4c": {
+          "lockRotation": true,
+          "source": "scaled",
+        },
+      },
+      "padding": 4,
+      "screenIds": null,
+    },
+    {
+      "align": 1,
+      "allowRotation": false,
+      "defaultSource": "scaled",
+      "designRasterId": "72h9e966",
+      "id": "wwhnhn50",
+      "name": "Portals",
+      "overrides": {},
+      "padding": 0,
+      "screenIds": [
+        "3wisqp4c",
+        "159zhou2",
+      ],
+    },
+    {
+      "align": 1,
+      "allowRotation": false,
+      "defaultSource": "scaled",
+      "designRasterId": "5kkkymk1",
+      "id": "lozsrhtm",
+      "name": "IMAG",
+      "overrides": {},
+      "padding": 0,
+      "screenIds": null,
+    },
+  ],
+  "designRasters": [
+    {
+      "density": 5,
+      "entries": [
+        {
+          "screenId": "oqbr8itb",
+          "x": 0,
+          "y": 0,
+        },
+        {
+          "scale": {
+            "mode": "native",
+          },
+          "screenId": "c40zz0r6",
+          "x": 2855,
+          "y": 0,
+        },
+        {
+          "screenId": "3wisqp4c",
+          "x": 3275,
+          "y": 0,
+        },
+        {
+          "screenId": "159zhou2",
+          "x": 3423,
+          "y": 0,
+        },
+        {
+          "screenId": "unlls00o",
+          "x": 3699,
+          "y": 0,
+        },
+        {
+          "screenId": "4g4zq7b2",
+          "x": 34199,
+          "y": 0,
+        },
+        {
+          "screenId": "mon1",
+          "x": 64699,
+          "y": 0,
+        },
+      ],
+      "id": "72h9e966",
+      "name": "Main",
+      "roundToEven": false,
+      "size": null,
+      "unit": "mm",
+    },
+    {
+      "density": 5,
+      "entries": [
+        {
+          "screenId": "unlls00o",
+          "x": 0,
+          "y": 0,
+        },
+        {
+          "screenId": "4g4zq7b2",
+          "x": 30480,
+          "y": 0,
+        },
+      ],
+      "id": "5kkkymk1",
+      "name": "IMAG",
+      "roundToEven": false,
+      "size": {
+        "height": 2160,
+        "width": 7680,
+      },
+      "unit": "mm",
+    },
+  ],
+  "logo": {
+    "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "height": 1,
+    "name": "logo.png",
+    "onDark": true,
+    "width": 1,
+  },
+  "model": {
+    "data": "Z2xURgIAAAAgAwAAwAIAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3siY2hpbGRyZW4iOlsxXX0seyJuYW1lIjoiU0NSX1Vwc3RhZ2VfV2FsbCIsIm1lc2giOjB9XSwibWVzaGVzIjpbeyJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowLCJURVhDT09SRF8wIjoxfSwiaW5kaWNlcyI6MiwibWF0ZXJpYWwiOjB9XX1dLCJtYXRlcmlhbHMiOlt7InBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzEsMCwwLDFdfSwiZW1pc3NpdmVGYWN0b3IiOlswLDEsMF19XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJieXRlT2Zmc2V0IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjAsImJ5dGVPZmZzZXQiOjEyLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzIifSx7ImJ1ZmZlclZpZXciOjEsImNvbXBvbmVudFR5cGUiOjUxMjMsImNvdW50IjozLCJ0eXBlIjoiU0NBTEFSIn1dLCJidWZmZXJWaWV3cyI6W3siYnVmZmVyIjowLCJieXRlT2Zmc2V0IjowLCJieXRlTGVuZ3RoIjo2MCwiYnl0ZVN0cmlkZSI6MjB9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0Ijo2MCwiYnl0ZUxlbmd0aCI6Nn1dLCJidWZmZXJzIjpbeyJieXRlTGVuZ3RoIjo2OH1dfSAgIEQAAABCSU4AAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAAABAAIAAAA=",
+    "matchNames": false,
+    "meshes": 1,
+    "name": "set.glb",
+    "surfaces": [
+      {
+        "material": "Material 1",
+        "object": "SCR_Upstage_Wall",
+        "screenId": "oqbr8itb",
+      },
+    ],
+    "textures": 0,
+    "triangles": 1,
+  },
+  "name": "Fixture show",
+  "schema": "screenspro/2",
+  "screens": [
+    {
+      "color": "#3b82f6",
+      "cols": 24,
+      "id": "oqbr8itb",
+      "kind": "led",
+      "name": "Upstage wall",
+      "notes": "",
+      "removed": [
+        {
+          "col": 0,
+          "row": 0,
+        },
+        {
+          "col": 23,
+          "row": 0,
+        },
+        {
+          "col": 1,
+          "row": 0,
+        },
+        {
+          "col": 22,
+          "row": 0,
+        },
+        {
+          "col": 2,
+          "row": 0,
+        },
+        {
+          "col": 21,
+          "row": 0,
+        },
+        {
+          "col": 0,
+          "row": 1,
+        },
+        {
+          "col": 23,
+          "row": 1,
+        },
+        {
+          "col": 1,
+          "row": 1,
+        },
+        {
+          "col": 22,
+          "row": 1,
+        },
+        {
+          "col": 0,
+          "row": 2,
+        },
+        {
+          "col": 23,
+          "row": 2,
+        },
+      ],
+      "rows": 10,
+      "scale": {
+        "density": 6,
+        "mode": "density",
+        "preserveAspect": true,
+        "unit": "in",
+      },
+      "tags": [
+        "stage",
+      ],
+      "tile": {
+        "mmH": 500,
+        "mmW": 500,
+        "name": "2.6 mm · 500×500",
+        "pxH": 192,
+        "pxW": 192,
+      },
+    },
+    {
+      "color": "#f59e0b",
+      "cols": 32,
+      "id": "c40zz0r6",
+      "kind": "led",
+      "name": "Header",
+      "notes": "",
+      "rows": 2,
+      "scale": {
+        "height": 2000,
+        "mode": "manual",
+        "roundToEven": false,
+        "width": 400,
+      },
+      "tags": [
+        "stage",
+      ],
+      "tile": {
+        "mmH": 500,
+        "mmW": 500,
+        "name": "3.9 mm · 500×500",
+        "pxH": 128,
+        "pxW": 128,
+      },
+    },
+    {
+      "color": "#10b981",
+      "cols": 2,
+      "id": "3wisqp4c",
+      "kind": "led",
+      "name": "Portal SL",
+      "notes": "",
+      "rows": 12,
+      "scale": {
+        "factor": 0.5,
+        "mode": "factor",
+      },
+      "tags": [
+        "stage",
+        "portals",
+      ],
+      "tile": {
+        "mmH": 500,
+        "mmW": 500,
+        "name": "3.9 mm · 500×500",
+        "pxH": 128,
+        "pxW": 128,
+      },
+    },
+    {
+      "color": "#ef4444",
+      "cols": 2,
+      "id": "159zhou2",
+      "kind": "led",
+      "name": "Portal SR",
+      "notes": "",
+      "rows": 12,
+      "scale": {
+        "mode": "native",
+      },
+      "tags": [
+        "stage",
+        "portals",
+      ],
+      "tile": {
+        "mmH": 500,
+        "mmW": 500,
+        "name": "3.9 mm · 500×500",
+        "pxH": 128,
+        "pxW": 128,
+      },
+    },
+    {
+      "color": "#8b5cf6",
+      "id": "unlls00o",
+      "kind": "projection",
+      "mmH": 3429,
+      "mmW": 6096,
+      "name": "IMAG left",
+      "notes": "Rear projection, 2 projectors blended.",
+      "pxH": 2160,
+      "pxW": 3840,
+      "tags": [
+        "imag",
+      ],
+    },
+    {
+      "color": "#06b6d4",
+      "id": "4g4zq7b2",
+      "kind": "projection",
+      "mmH": 3429,
+      "mmW": 6096,
+      "name": "IMAG right",
+      "notes": "",
+      "pxH": 2160,
+      "pxW": 3840,
+      "tags": [
+        "imag",
+      ],
+    },
+    {
+      "color": "#84cc16",
+      "id": "mon1",
+      "kind": "monitor",
+      "mmH": 685,
+      "mmW": 1218,
+      "name": "FOH monitor",
+      "notes": "",
+      "pxH": 1080,
+      "pxW": 1920,
+      "tags": [
+        "foh",
+      ],
+    },
+  ],
+  "settings": {
+    "density": 5,
+    "displayUnit": "ft",
+    "roundToEven": false,
+    "unit": "mm",
+  },
+  "specSheets": [
+    {
+      "blocks": [
+        {
+          "body": "",
+          "fields": [
+            {
+              "label": "Show",
+              "value": "Arena",
+            },
+            {
+              "label": "Client",
+              "value": "",
+            },
+            {
+              "label": "Venue",
+              "value": "",
+            },
+            {
+              "label": "Show Dates",
+              "value": "",
+            },
+            {
+              "label": "Content Due",
+              "value": "",
+            },
+            {
+              "label": "Screens Producer",
+              "value": "",
+            },
+            {
+              "label": "Contact",
+              "value": "",
+            },
+          ],
+          "id": "0p5fv99u",
+          "kind": "text",
+          "title": "Show",
+        },
+        {
+          "id": "103ar023",
+          "kind": "screens",
+          "layout": "both",
+          "title": "Screens",
+        },
+        {
+          "id": "9n8ax1fx",
+          "kind": "viewer",
+          "title": "3D View",
+        },
+        {
+          "id": "mz6fqv5g",
+          "kind": "designs",
+          "title": "Design Rasters",
+        },
+        {
+          "id": "0vso3xna",
+          "kind": "templates",
+          "title": "Delivery Rasters",
+        },
+        {
+          "body": "Render each file at exactly the pixel dimensions of its template, with no scaling, letterboxing or added padding. Use square pixels, progressive frames and a constant frame rate throughout. Areas of a template that fall outside every screen are never seen and should be left black.",
+          "fields": [
+            {
+              "label": "Codec",
+              "value": "",
+            },
+            {
+              "label": "Container",
+              "value": "",
+            },
+            {
+              "label": "Frame Rate",
+              "value": "",
+            },
+            {
+              "label": "Bit Depth",
+              "value": "",
+            },
+            {
+              "label": "Color Space",
+              "value": "",
+            },
+            {
+              "label": "Alpha",
+              "value": "",
+            },
+            {
+              "label": "Audio",
+              "value": "",
+            },
+          ],
+          "id": "67rjbf19",
+          "kind": "text",
+          "title": "Video Format",
+        },
+        {
+          "body": "Deliver one file per template for each cue, named as set out above. Every revision gets a new version number: never reuse a filename for a file that has changed. Check each file against the test pattern for its template before sending it.",
+          "fields": [
+            {
+              "label": "Method",
+              "value": "",
+            },
+            {
+              "label": "Deliver To",
+              "value": "",
+            },
+            {
+              "label": "File Naming",
+              "value": "",
+            },
+            {
+              "label": "Versioning",
+              "value": "",
+            },
+            {
+              "label": "Deliver By",
+              "value": "",
+            },
+            {
+              "label": "Contact",
+              "value": "",
+            },
+          ],
+          "id": "1mv87ng5",
+          "kind": "text",
+          "title": "Delivery",
+        },
+        {
+          "body": "",
+          "fields": [],
+          "id": "9wxgncks",
+          "kind": "text",
+          "title": "Notes",
+        },
+        {
+          "id": "1iqnjwvb",
+          "kind": "revisions",
+          "title": "Revisions",
+        },
+      ],
+      "deliveryIds": [
+        "i1t5y91d",
+        "wwhnhn50",
+      ],
+      "id": "33903mb4",
+      "revisions": [
+        {
+          "changes": [
+            "First issue",
+          ],
+          "date": "2026-11-26",
+          "id": "kw7ld5i9",
+          "label": "Rev A",
+          "snapshot": [
+            {
+              "fields": [
+                {
+                  "label": "Title",
+                  "value": "Video spec",
+                },
+                {
+                  "label": "Deliveries covered",
+                  "value": "Full, Portals",
+                },
+              ],
+              "key": "sheet",
+              "where": "Document",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Section title",
+                  "value": "Show",
+                },
+                {
+                  "label": "Show",
+                  "value": "Arena",
+                },
+              ],
+              "key": "text:0p5fv99u",
+              "where": "Show",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Section title",
+                  "value": "Video Format",
+                },
+                {
+                  "label": "text",
+                  "value": "Render each file at exactly the pixel dimensions of its template, with no scaling, letterboxing or added padding. Use square pixels, progressive frames and a constant frame rate throughout. Areas of a template that fall outside every screen are never seen and should be left black.",
+                },
+              ],
+              "key": "text:67rjbf19",
+              "where": "Video Format",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Section title",
+                  "value": "Delivery",
+                },
+                {
+                  "label": "text",
+                  "value": "Deliver one file per template for each cue, named as set out above. Every revision gets a new version number: never reuse a filename for a file that has changed. Check each file against the test pattern for its template before sending it.",
+                },
+              ],
+              "key": "text:1mv87ng5",
+              "where": "Delivery",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Upstage wall",
+                },
+                {
+                  "label": "Type",
+                  "value": "LED",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "4608 × 1920 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "12000.0x5000.0",
+                  "value": "39.37 × 16.40 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "2.60 mm",
+                },
+                {
+                  "label": "Missing tiles",
+                  "value": "12 (1,1 · 2,1 · 3,1 · 22,1 · 23,1 · 24,1 · 1,2 · 2,2 · 23,2 · 24,2 · 1,3 · 24,3)",
+                },
+              ],
+              "key": "screen:oqbr8itb",
+              "where": "Screen Upstage wall",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Header",
+                },
+                {
+                  "label": "Type",
+                  "value": "LED",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "4096 × 256 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "16000.0x1000.0",
+                  "value": "52.49 × 3.28 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "3.91 mm",
+                },
+              ],
+              "key": "screen:c40zz0r6",
+              "where": "Screen Header",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Portal SL",
+                },
+                {
+                  "label": "Type",
+                  "value": "LED",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "256 × 1536 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "1000.0x6000.0",
+                  "value": "3.28 × 19.69 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "3.91 mm",
+                },
+              ],
+              "key": "screen:3wisqp4c",
+              "where": "Screen Portal SL",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Portal SR",
+                },
+                {
+                  "label": "Type",
+                  "value": "LED",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "256 × 1536 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "1000.0x6000.0",
+                  "value": "3.28 × 19.69 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "3.91 mm",
+                },
+              ],
+              "key": "screen:159zhou2",
+              "where": "Screen Portal SR",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "IMAG left",
+                },
+                {
+                  "label": "Type",
+                  "value": "Projection",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "3840 × 2160 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "6096.0x3429.0",
+                  "value": "20.00 × 11.25 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "1.59 mm",
+                },
+              ],
+              "key": "screen:unlls00o",
+              "where": "Screen IMAG left",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "IMAG right",
+                },
+                {
+                  "label": "Type",
+                  "value": "Projection",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "3840 × 2160 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "6096.0x3429.0",
+                  "value": "20.00 × 11.25 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "1.59 mm",
+                },
+              ],
+              "key": "screen:4g4zq7b2",
+              "where": "Screen IMAG right",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "FOH monitor",
+                },
+                {
+                  "label": "Type",
+                  "value": "Monitor",
+                },
+                {
+                  "label": "Native resolution",
+                  "value": "1920 × 1080 px",
+                },
+                {
+                  "label": "Physical size",
+                  "same": "1218.0x685.0",
+                  "value": "4.00 × 2.25 ft",
+                },
+                {
+                  "label": "Pitch",
+                  "value": "0.63 mm",
+                },
+              ],
+              "key": "screen:mon1",
+              "where": "Screen FOH monitor",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Main",
+                },
+                {
+                  "label": "Size",
+                  "value": "70789 × 17145 px",
+                },
+                {
+                  "label": "Pixel density",
+                  "value": "5 px/mm",
+                },
+              ],
+              "key": "design:72h9e966",
+              "where": "Design raster Main",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "2835 × 1181 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:oqbr8itb",
+              "where": "Design raster Main › Upstage wall",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "2855, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "4096 × 256 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:c40zz0r6",
+              "where": "Design raster Main › Header",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "3275, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "128 × 768 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:3wisqp4c",
+              "where": "Design raster Main › Portal SL",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "3423, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "256 × 1536 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:159zhou2",
+              "where": "Design raster Main › Portal SR",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "3699, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "30480 × 17145 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:unlls00o",
+              "where": "Design raster Main › IMAG left",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "34199, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "30480 × 17145 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:4g4zq7b2",
+              "where": "Design raster Main › IMAG right",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "64699, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "6090 × 3425 px",
+                },
+              ],
+              "group": "Design raster Main",
+              "key": "design:72h9e966:mon1",
+              "where": "Design raster Main › FOH monitor",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Full",
+                },
+                {
+                  "label": "Delivery raster",
+                  "value": "2184 × 13656 px",
+                },
+                {
+                  "label": "Padding",
+                  "value": "4 px",
+                },
+              ],
+              "key": "delivery:i1t5y91d",
+              "where": "Delivery Full",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "1920 × 4608 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "90° clockwise",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:oqbr8itb",
+              "where": "Delivery Full › Upstage wall",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "1928, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "256 × 4096 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "90° clockwise",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:c40zz0r6",
+              "where": "Delivery Full › Header",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "1928, 12312",
+                },
+                {
+                  "label": "Size",
+                  "value": "128 × 768 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "none",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "design",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:3wisqp4c",
+              "where": "Delivery Full › Portal SL",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 13400",
+                },
+                {
+                  "label": "Size",
+                  "value": "1536 × 256 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "90° clockwise",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:159zhou2",
+              "where": "Delivery Full › Portal SR",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 4616",
+                },
+                {
+                  "label": "Size",
+                  "value": "2160 × 3840 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "90° clockwise",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:unlls00o",
+              "where": "Delivery Full › IMAG left",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 8464",
+                },
+                {
+                  "label": "Size",
+                  "value": "2160 × 3840 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "90° clockwise",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:4g4zq7b2",
+              "where": "Delivery Full › IMAG right",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 12312",
+                },
+                {
+                  "label": "Size",
+                  "value": "1920 × 1080 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "none",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "native",
+                },
+              ],
+              "group": "Delivery Full",
+              "key": "delivery:i1t5y91d:mon1",
+              "where": "Delivery Full › FOH monitor",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Name",
+                  "value": "Portals",
+                },
+                {
+                  "label": "Delivery raster",
+                  "value": "384 × 1536 px",
+                },
+                {
+                  "label": "Padding",
+                  "value": "0 px",
+                },
+              ],
+              "key": "delivery:wwhnhn50",
+              "where": "Delivery Portals",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "256, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "128 × 768 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "none",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "design",
+                },
+              ],
+              "group": "Delivery Portals",
+              "key": "delivery:wwhnhn50:3wisqp4c",
+              "where": "Delivery Portals › Portal SL",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Position",
+                  "value": "0, 0",
+                },
+                {
+                  "label": "Size",
+                  "value": "256 × 1536 px",
+                },
+                {
+                  "label": "Rotation",
+                  "value": "none",
+                },
+                {
+                  "label": "Resolution",
+                  "value": "design",
+                },
+              ],
+              "group": "Delivery Portals",
+              "key": "delivery:wwhnhn50:159zhou2",
+              "where": "Delivery Portals › Portal SR",
+            },
+          ],
+        },
+      ],
+      "show": {
+        "deliveryDiagram": true,
+        "pixelMap": false,
+      },
+      "title": "Video spec",
+    },
+  ],
+}
+`;

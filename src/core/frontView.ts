@@ -1,9 +1,8 @@
 import { placeEntries, type Placed } from './design';
-import { sizeMm } from './screen';
 import { projectSurfaces, readModel, surfaceKey } from './surfaces';
 import type { DesignRaster, ScaleContext, Screen, SetModel } from './types';
 import { MM_PER_UNIT } from './units';
-import { screenCorners, transform } from '../viewer/viewer.js';
+import { transform } from '../viewer/viewer.js';
 
 /**
  * The set seen from the front, as an orthographic view straight down -Z: millimeters,
@@ -13,56 +12,40 @@ import { screenCorners, transform } from '../viewer/viewer.js';
 
 /** Where a screen falls in the front view. */
 export interface FrontScreen {
-  /** Its outline: the projected corners for a screen placed by position, the bounding box of its surfaces for one on the set model. */
+  /** Its outline: the bounding box of its surfaces on the set model. */
   outline: [number, number][];
   left: number;
   right: number;
   bottom: number;
   top: number;
-  /** What located it. The set model wins over a screen's own position, as it does in 3D views. */
-  from: 'model' | 'position';
-}
-
-function fromPoints(points: [number, number][], from: FrontScreen['from']): FrontScreen {
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  return { outline: points, left: Math.min(...xs), right: Math.max(...xs), bottom: Math.min(...ys), top: Math.max(...ys), from };
 }
 
 /**
  * Every screen that has a place in the set's front view, by screen id. A screen is found on
- * the set model when any of the model's surfaces show it (by name or set by hand), and
- * otherwise by its own position. Screens with neither are left out.
+ * the set model when any of the model's surfaces show it (by name or set by hand). Screens
+ * no surface shows are left out.
  */
 export function frontScreens(screens: Screen[], model: SetModel | null): Map<string, FrontScreen> {
   const out = new Map<string, FrontScreen>();
   const glb = readModel(model)?.glb;
-  if (glb) {
-    const shows = new Map(projectSurfaces(model, screens).flatMap((s) => (s.screenId ? [[surfaceKey(s.object, s.material), s.screenId] as const] : [])));
-    const box = new Map<string, { l: number; r: number; b: number; t: number }>();
-    for (const p of glb.prims) {
-      const id = shows.get(surfaceKey(p.object, p.material.name));
-      if (!id) continue;
-      const bb = box.get(id) ?? { l: Infinity, r: -Infinity, b: Infinity, t: -Infinity };
-      for (let i = 0; i < p.positions.length; i += 3) {
-        const [x, y] = transform(p.world, [p.positions[i], p.positions[i + 1], p.positions[i + 2]]);
-        bb.l = Math.min(bb.l, x * 1000);
-        bb.r = Math.max(bb.r, x * 1000);
-        bb.b = Math.min(bb.b, y * 1000);
-        bb.t = Math.max(bb.t, y * 1000);
-      }
-      box.set(id, bb);
+  if (!glb) return out;
+  const shows = new Map(projectSurfaces(model, screens).flatMap((s) => (s.screenId ? [[surfaceKey(s.object, s.material), s.screenId] as const] : [])));
+  const box = new Map<string, { l: number; r: number; b: number; t: number }>();
+  for (const p of glb.prims) {
+    const id = shows.get(surfaceKey(p.object, p.material.name));
+    if (!id) continue;
+    const bb = box.get(id) ?? { l: Infinity, r: -Infinity, b: Infinity, t: -Infinity };
+    for (let i = 0; i < p.positions.length; i += 3) {
+      const [x, y] = transform(p.world, [p.positions[i], p.positions[i + 1], p.positions[i + 2]]);
+      bb.l = Math.min(bb.l, x * 1000);
+      bb.r = Math.max(bb.r, x * 1000);
+      bb.b = Math.min(bb.b, y * 1000);
+      bb.t = Math.max(bb.t, y * 1000);
     }
-    for (const [id, { l, r, b, t }] of box) {
-      if (l <= r) out.set(id, fromPoints([[l, b], [r, b], [r, t], [l, t]], 'model'));
-    }
+    box.set(id, bb);
   }
-  for (const s of screens) {
-    if (out.has(s.id) || !s.placement) continue;
-    const p = s.placement;
-    const mm = sizeMm(s);
-    const corners = screenCorners({ name: s.name, color: s.color, w: mm.width / 1000, h: mm.height / 1000, x: p.x / 1000, y: p.y / 1000, z: p.z / 1000, rx: p.rotX, ry: p.rotY, rz: p.rotZ });
-    out.set(s.id, fromPoints(corners.map(([x, y]) => [x * 1000, y * 1000]), 'position'));
+  for (const [id, { l, r, b, t }] of box) {
+    if (l <= r) out.set(id, { outline: [[l, b], [r, b], [r, t], [l, t]], left: l, right: r, bottom: b, top: t });
   }
   return out;
 }

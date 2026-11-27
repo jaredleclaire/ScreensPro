@@ -42,10 +42,12 @@ describe('GLB reader', () => {
     expect(parseProject(JSON.stringify(old)).model).toBeNull();
   });
 
-  it('shows the model in place of the screens, once its data has loaded', () => {
-    const p = demoProject();
+  it('shows the model once its data has loaded, and nothing before', () => {
     const model = { name: 'set.glb', data: 'AAAA', meshes: 1, triangles: 1, textures: 0 };
-    expect(sceneFor(p.screens, model)).toEqual({ scene: { screens: [], model: 'AAAA' }, unplaced: 0 });
-    expect(sceneFor(p.screens, { ...model, data: '' }).scene.screens).toHaveLength(6);
+    const camera = { yaw: 1, pitch: 0, dist: 10, target: [0, 0, 0] as [number, number, number] };
+    expect(sceneFor(model)).toEqual({ screens: [], model: 'AAAA' });
+    expect(sceneFor(model, camera)).toEqual({ screens: [], model: 'AAAA', camera });
+    expect(sceneFor({ ...model, data: '' })).toBeNull();
+    expect(sceneFor(null)).toBeNull();
   });
 });

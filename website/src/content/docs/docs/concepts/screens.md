@@ -35,9 +35,7 @@ Tiles can be **removed** from a wall, for doorways, steps and shaped walls. The 
 - **Tags** group screens (for example `stage`, `imag`). Deliveries can select screens by tag.
 - **Notes** are free text.
 
-## Position
-
-A screen can be given a position in the venue, in the screen inspector. Positions are used by the [3D tab](/docs/outputs/set-model/) and the 3D view on spec sheets when the project has no set model. They are measured to the center of the screen's bottom edge: X to the audience's right, Y up, Z toward the audience. Screens without a position are left out of 3D views.
+Where a screen sits in the venue comes from the [set model](/docs/outputs/set-model/), not from the screen itself.
 
 ## Scaling
 

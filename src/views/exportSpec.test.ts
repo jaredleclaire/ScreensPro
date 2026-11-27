@@ -17,9 +17,18 @@ function project() {
   return p;
 }
 
+function withModel(p: ReturnType<typeof project>) {
+  const bytes = triangle();
+  p.model = { name: 'set.glb', data: encodeBase64(bytes), ...readGlb(bytes).stats };
+  return p;
+}
+
+/** The scene the export hands the viewer. */
+const sceneIn = (html: string) => JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
+
 describe('HTML spec export', () => {
   it('is one file that loads nothing from elsewhere', () => {
-    const p = project();
+    const p = withModel(project());
     const html = specHtml(p, p.specSheets[0]);
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('<title>Content &lt;spec&gt; · Demo show</title>');
@@ -29,40 +38,33 @@ describe('HTML spec export', () => {
     expect(html.match(/<script/g)).toHaveLength(1);
   });
 
-  it('carries the viewer and a scene of the placed screens', () => {
-    const p = project();
-    p.screens[0].name = 'Wall </script><b>';
+  it('carries the viewer and the set model scene', () => {
+    const p = withModel(project());
     const html = specHtml(p, p.specSheets[0]);
     expect(html).toContain('data-viewer');
     expect(html).toContain('export function mountViewer');
-    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
-    expect(scene.screens).toHaveLength(6);
-    expect(scene.screens[0]).toMatchObject({ name: 'Wall </script><b>', w: 12, h: 5 });
-    // A screen name cannot close the script element early.
-    expect(html.match(/<\/script>/g)).toHaveLength(1);
-  });
-
-  it('embeds the set model, which stands in for the screens', () => {
-    const p = project();
-    const bytes = triangle();
-    p.model = { name: 'set.glb', data: encodeBase64(bytes), ...readGlb(bytes).stats };
-    const html = specHtml(p, p.specSheets[0]);
-    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
-    expect(scene).toEqual({ screens: [], model: p.model.data });
+    expect(sceneIn(html)).toEqual({ screens: [], model: p.model!.data });
     expect(html).not.toContain('1 m floor grid');
   });
 
-  it('opens at the default view when the project has one', () => {
+  it('keeps names in the scene from closing the script element early', () => {
+    const bytes = triangle({ nodes: [{ children: [1] }, { name: 'Wall </script><b>', mesh: 0 }] });
+    const material = readGlb(bytes).prims[0].material.name;
     const p = project();
-    p.camera = { yaw: 2, pitch: 0.5, dist: 30, target: [1, 2, 3] };
-    const html = specHtml(p, p.specSheets[0]);
-    const scene = JSON.parse(/mountViewer\(document\.querySelector\('\[data-viewer\]'\), (.*)\);\n<\/script>/.exec(html)![1]);
-    expect(scene.camera).toEqual(p.camera);
+    p.model = { name: 'set.glb', data: encodeBase64(bytes), ...readGlb(bytes).stats, surfaces: [{ object: 'Wall </script><b>', material, screenId: p.screens[0].id }] };
+    const html = specHtml(p, p.specSheets[0], {}, { [p.screens[0].id]: 'data:image/png;base64,AAAA' });
+    expect(sceneIn(html).surfaces).toEqual([{ object: 'Wall </script><b>', material, image: 'data:image/png;base64,AAAA' }]);
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
   });
 
-  it('leaves the viewer out when no screen has a position', () => {
+  it('opens at the default view when the project has one', () => {
+    const p = withModel(project());
+    p.camera = { yaw: 2, pitch: 0.5, dist: 30, target: [1, 2, 3] };
+    expect(sceneIn(specHtml(p, p.specSheets[0])).camera).toEqual(p.camera);
+  });
+
+  it('leaves the viewer out when there is no set model', () => {
     const p = project();
-    for (const s of p.screens) delete s.placement;
     const html = specHtml(p, p.specSheets[0]);
     expect(html).not.toContain('data-viewer');
     expect(html).not.toContain('<script');

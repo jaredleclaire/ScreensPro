@@ -1,5 +1,5 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Placement, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment, type ViewCamera } from './types';
+import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment, type ViewCamera } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
@@ -68,11 +68,6 @@ export function demoProject(): Project {
   p.screens.push(led('Portal SR', 3, 2, 12, ['stage', 'portals']));
   p.screens.push(fixed('IMAG left', 'projection', 3840, 2160, 6096, 3429, ['imag']));
   p.screens.push(fixed('IMAG right', 'projection', 3840, 2160, 6096, 3429, ['imag']));
-  // A simple stage: wall upstage, header above, portals and IMAG angled in.
-  const at = (x: number, y: number, z: number, rotY = 0): Placement => ({ x, y, z, rotX: 0, rotY, rotZ: 0 });
-  [at(0, 1000, 0), at(0, 6200, 1500), at(7000, 0, 2000, -20), at(-7000, 0, 2000, 20), at(-13000, 3000, 1000, 15), at(13000, 3000, 1000, -15)].forEach((placement, i) => {
-    p.screens[i].placement = placement;
-  });
   return p;
 }
 
@@ -96,7 +91,18 @@ export type Migration = (raw: Record<string, unknown>) => Record<string, unknown
  * versioning (shared groups, older spec sheet layouts) are still recognised by their shape
  * in the parsers below.
  */
-export const MIGRATIONS: Migration[] = [];
+export const MIGRATIONS: Migration[] = [
+  // 1 → 2: screens no longer carry a position in the venue; 3D views and the front view come from the set model.
+  (raw) => {
+    if (!Array.isArray(raw.screens)) return raw;
+    const screens = raw.screens.map((s) => {
+      if (!isObj(s)) return s;
+      const { placement: _, ...rest } = s;
+      return rest;
+    });
+    return { ...raw, screens };
+  },
+];
 
 /** Bring a raw file up to the newest version by running each migration after its version in turn. */
 export function migrate(raw: Record<string, unknown>, from: number, migrations: Migration[] = MIGRATIONS): Record<string, unknown> {
@@ -107,11 +113,6 @@ export function migrate(raw: Record<string, unknown>, from: number, migrations: 
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-
-const parsePlacement = (raw: Record<string, unknown>): Placement => {
-  const n = (v: unknown) => (isNum(v) ? v : 0);
-  return { x: n(raw.x), y: n(raw.y), z: n(raw.z), rotX: n(raw.rotX), rotY: n(raw.rotY), rotZ: n(raw.rotZ) };
-};
 
 /** A scale spec with every field it needs, or undefined. Unusable specs fall back to the default. */
 function parseScale(raw: unknown): ScaleSpec | undefined {
@@ -138,7 +139,6 @@ function parseScreen(raw: unknown, i: number): Screen {
     tags: Array.isArray(raw.tags) ? raw.tags.filter((t): t is string => typeof t === 'string') : [],
     color: typeof raw.color === 'string' ? raw.color : PALETTE[i % PALETTE.length],
     notes: typeof raw.notes === 'string' ? raw.notes : '',
-    ...(isObj(raw.placement) ? { placement: parsePlacement(raw.placement) } : {}),
     ...(parseScale(raw.scale) ? { scale: parseScale(raw.scale) } : {}),
   };
   const need = (o: Record<string, unknown>, keys: string[], at: string) => {

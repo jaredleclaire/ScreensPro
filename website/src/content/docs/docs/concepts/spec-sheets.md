@@ -16,7 +16,7 @@ A sheet is an ordered list of sections. Reorder, rename, add and remove them in 
 | Section | Contents |
 |---|---|
 | **Screens** | The screens in use: as a table of figures, as a gallery of cards showing each screen's test pattern at a common physical scale, or both. |
-| **3D view** | The set model, or screens placed by position. See [3D Tab and Set Model](/docs/outputs/set-model/). |
+| **3D view** | The set model, with each screen's test pattern on it. Left out when the project has no set model. See [3D Tab and Set Model](/docs/outputs/set-model/). |
 | **Design rasters** | Each design raster behind the chosen deliveries, once, in full. |
 | **Delivery rasters** | Each delivery's diagram and pixel map. |
 | **Revisions** | The sheet's issued revisions and what changed in each. See [Revisions](/docs/concepts/revisions/). |

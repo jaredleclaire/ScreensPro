@@ -5,10 +5,9 @@
  * It shows the demo show's set model (demo/demo-stage.glb, the one the app's demo
  * opens with). Its screen surfaces are named after the screens, so the app's name
  * matching puts each screen's native test pattern on them, as the 3D tab does. If the
- * model cannot be fetched, the screens stand at their positions instead.
+ * model cannot be fetched or read, the view is left empty.
  */
 import { demoProject } from '@core/project';
-import { sceneFor } from '@core/scene';
 import { modelSurfaces, resolveSurfaces, viewerSurfaces } from '@core/surfaces';
 import type { Screen } from '@core/types';
 import { ensurePatternFont } from '../../../src/render/font';
@@ -88,12 +87,10 @@ export async function stageScene(screens: Screen[]): Promise<ViewerScene> {
 			const frame = screensBox(glb, new Set(resolved.filter((r) => r.screenId).map((r) => r.object)));
 			return { screens: [], model: bytes, surfaces: viewerSurfaces(resolved, urls), ...(frame ? { frame } : {}) };
 		} catch {
-			// An unreadable model: fall through to the placed screens.
+			// An unreadable model: fall through to an empty view.
 		}
 	}
-	const { scene } = sceneFor(screens);
-	const placed = screens.filter((s) => s.placement);
-	return { screens: scene.screens.map((v, i) => ({ ...v, image: images.get(placed[i].id) })) };
+	return { screens: [] };
 }
 
 export async function mountStage(host: HTMLElement, screens: Screen[]): Promise<ViewerHandle> {

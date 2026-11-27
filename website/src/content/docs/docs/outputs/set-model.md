@@ -33,9 +33,7 @@ Textures count toward file size, so apply patterns at a reduced resolution, or l
 
 ## Without a Model
 
-The 3D tab and spec sheet 3D views fall back to screens that have a position, set in the screen inspector and drawn as labeled rectangles over a 1 m floor grid.
-
-Positions are measured to the center of a screen's bottom edge: X to the audience's right, Y up, Z toward the audience. With no rotation a screen faces the audience.
+The 3D tab is empty, spec sheets leave out their 3D view, and the Design tab cannot lay screens out from the set.
 
 ## In Print
 
