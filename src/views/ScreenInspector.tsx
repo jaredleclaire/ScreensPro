@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
 import { duplicateScreen } from '../core/project';
 import { formatAspect, KIND_LABEL, removedTiles, TILE_PRESETS, sizeFromDiagonal, tileCount, withRemoved } from '../core/screen';
 import type { FixedScreen, LedScreen, Screen } from '../core/types';
 import { fromMm, MM_PER_UNIT, toMm, type Unit } from '../core/units';
 import { useStore } from '../state/store';
-import { Field, NumberInput, TextInput } from '../ui/fields';
+import { ColorInput, Field, NumberInput, TextInput } from '../ui/fields';
 import { fmtInt, fmtPercent, fmtRes, fmtSize, type Row } from './rows';
 import { ScaleFields } from './ScaleFields';
 import { TileMap } from './TileMap';
@@ -33,7 +32,7 @@ export function ScreenInspector({ row, onSelect }: Props) {
   return (
     <aside className="inspector" aria-label="Screen details">
       <header className="inspector-head">
-        <ColorInput value={s.color} onCommit={(color) => update({ color })} />
+        <ColorInput value={s.color} ariaLabel="Screen color" onCommit={(color) => update({ color })} />
         <TextInput className="title-input" ariaLabel="Screen name" value={s.name} onCommit={(name) => update({ name })} />
         <button type="button" className="icon-btn" aria-label="Close details" onClick={() => onSelect(null)}>
           ✕
@@ -206,21 +205,5 @@ function FixedFields({ screen, unit, update }: { screen: FixedScreen; unit: Unit
         />
       </Field>
     </fieldset>
-  );
-}
-
-/** Color well that commits once when the picker closes, so a drag is one undo step. */
-function ColorInput({ value, onCommit }: { value: string; onCommit: (color: string) => void }) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  return (
-    <input
-      type="color"
-      className="color-well"
-      aria-label="Screen color"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => draft !== value && onCommit(draft)}
-    />
   );
 }

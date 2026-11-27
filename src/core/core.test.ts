@@ -108,6 +108,15 @@ describe('project', () => {
     expect(parseProject(JSON.stringify(raw)).camera).toEqual({ yaw: 1, pitch: 1.55, dist: 4, target: [0, 1, 0] });
   });
 
+  it('keeps the 3D background color, and drops one that is not #rrggbb', () => {
+    const p = demoProject();
+    p.viewBackground = '#1A1D23';
+    expect(parseProject(serializeProject(p))).toEqual(p);
+    const raw = JSON.parse(serializeProject(p));
+    raw.viewBackground = 'red';
+    expect(parseProject(JSON.stringify(raw)).viewBackground).toBeUndefined();
+  });
+
   it('round-trips through JSON', () => {
     const p = demoProject();
     expect(parseProject(serializeProject(p))).toEqual(p);

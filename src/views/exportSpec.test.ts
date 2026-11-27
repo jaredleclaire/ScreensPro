@@ -63,6 +63,12 @@ describe('HTML spec export', () => {
     expect(sceneIn(specHtml(p, p.specSheets[0])).camera).toEqual(p.camera);
   });
 
+  it('uses the project\'s 3D background', () => {
+    const p = withModel(project());
+    p.viewBackground = '#1a1d23';
+    expect(sceneIn(specHtml(p, p.specSheets[0])).background).toBe('#1a1d23');
+  });
+
   it('leaves the viewer out when there is no set model', () => {
     const p = project();
     const html = specHtml(p, p.specSheets[0]);

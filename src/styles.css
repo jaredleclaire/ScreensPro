@@ -277,6 +277,9 @@ button.link.danger { color: var(--danger); }
 /* The viewer's own controls are styled for the white sheet; give them the same paper here. */
 /* 16:9 like the spec sheet's 3D view, so the default view set here frames the same there. */
 .model-viewer { --ink: #14171c; --rule: var(--border); flex: none; width: 100%; max-width: calc(min(58vh, 560px) * 16 / 9); }
+.view-background { display: flex; align-items: center; gap: 8px; }
+.view-background code { color: var(--muted); font-size: 12px; }
+.view-background button { margin-left: auto; }
 .viewer-caption { margin: -6px 0 0; color: var(--muted); font-size: 12px; }
 .surfaces { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow-x: auto; flex: none; }
 .surfaces .toolbar { border-bottom: 1px solid var(--border); }

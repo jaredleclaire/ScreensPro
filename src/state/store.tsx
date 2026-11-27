@@ -41,6 +41,8 @@ type Action =
   | { type: 'setLogo'; logo: Logo | null }
   /** The default 3D view, or null for framing that fits the scene. */
   | { type: 'setCamera'; camera: ViewCamera | null }
+  /** Background of 3D views as #rrggbb, or null for the default. */
+  | { type: 'setViewBackground'; color: string | null }
   /** `for` is the waiting model the data belongs to: data arriving after another project has opened is dropped. */
   | { type: 'hydrateModel'; data: string | null; for?: SetModel }
   | { type: 'undo' }
@@ -115,6 +117,11 @@ function edit(project: Project, action: Action): Project {
     case 'setCamera': {
       const { camera: _old, ...rest } = project;
       return action.camera ? { ...rest, camera: action.camera } : rest;
+    }
+    case 'setViewBackground': {
+      if ((action.color ?? undefined) === project.viewBackground) return project;
+      const { viewBackground: _old, ...rest } = project;
+      return action.color ? { ...rest, viewBackground: action.color } : rest;
     }
     default:
       return project;

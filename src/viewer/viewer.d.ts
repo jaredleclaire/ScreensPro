@@ -33,7 +33,11 @@ export interface ViewerScene {
   frame?: { min: [number, number, number]; max: [number, number, number] };
   /** The view at the start, on reset and in print, in place of framing `frame`. */
   camera?: ViewerCamera;
+  /** Background color as #rrggbb. Omitted = DEFAULT_BACKGROUND. */
+  background?: string;
 }
+
+export const DEFAULT_BACKGROUND: string;
 
 /** An orbit camera around `target`, in meters with y up. Angles in radians. */
 export interface ViewerCamera {
@@ -77,6 +81,8 @@ export interface ViewerHandle {
   getCamera(): ViewerCamera | null;
   /** Change the view used on reset and in print; undefined = framed to fit. A view not yet moved by hand goes there. */
   setHome(camera: ViewerCamera | undefined): void;
+  /** Change the background color, #rrggbb; undefined = DEFAULT_BACKGROUND. */
+  setBackground(color: string | undefined): void;
   destroy(): void;
 }
 

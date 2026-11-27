@@ -13,8 +13,13 @@ export function encodeBase64(bytes: Uint8Array): string {
 /**
  * The 3D scene for the project: its set model, once loaded, which already contains the
  * screens. Null until there is a model with data to show.
- * `camera` is the project's default view; without one the viewer frames the scene.
+ * `view` is the project's default camera and background; without them the viewer frames
+ * the scene on its own light grey.
  */
-export function sceneFor(model: SetModel | null, camera?: ViewCamera): ViewerScene | null {
-  return model?.data ? { screens: [], model: model.data, ...(camera ? { camera } : {}) } : null;
+export function sceneFor(model: SetModel | null, view: { camera?: ViewCamera; background?: string } = {}): ViewerScene | null {
+  if (!model?.data) return null;
+  return { screens: [], model: model.data, ...(view.camera ? { camera: view.camera } : {}), ...(view.background ? { background: view.background } : {}) };
 }
+
+/** The 3D view settings a project's scenes use. */
+export const projectView = (p: { camera?: ViewCamera; viewBackground?: string }) => ({ camera: p.camera, background: p.viewBackground });

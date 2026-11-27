@@ -114,3 +114,25 @@ export function TextArea({ value, onCommit, rows = 4, ariaLabel }: TextAreaProps
   useEffect(() => setDraft(value), [value]);
   return <textarea aria-label={ariaLabel} rows={rows} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => draft !== value && onCommit(draft)} />;
 }
+
+/**
+ * Color well that commits once when the picker closes, so a drag is one undo step.
+ * `onDraft`, when given, hears every color picked along the way, for a live preview.
+ */
+export function ColorInput({ value, onCommit, onDraft, ariaLabel }: { value: string; onCommit: (color: string) => void; onDraft?: (color: string) => void; ariaLabel: string }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <input
+      type="color"
+      className="color-well"
+      aria-label={ariaLabel}
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        onDraft?.(e.target.value);
+      }}
+      onBlur={() => draft !== value && onCommit(draft)}
+    />
+  );
+}

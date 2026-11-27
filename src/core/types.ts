@@ -299,6 +299,8 @@ export interface Project {
   logo: Logo | null;
   /** Where 3D views open, reset to and print from. Set on the 3D tab. Omitted = framed to fit the scene. */
   camera?: ViewCamera;
+  /** Background color of 3D views as #rrggbb. Set on the 3D tab. Omitted = the viewer's light grey. */
+  viewBackground?: string;
 }
 
 /** An orbit camera around `target`, in the 3D views' meters with y up. Angles in radians. */

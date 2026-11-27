@@ -141,6 +141,17 @@ export function sceneBounds(scene) {
   return { min, max };
 }
 
+/** The viewer's background when the page sets none. */
+export const DEFAULT_BACKGROUND = '#edf0f4';
+
+/** A background color as rgb in 0-1, and the floor grid color that reads on it. */
+function backdrop(hex) {
+  const bg = hexToRgb(/^#[0-9a-f]{6}$/i.test(hex || '') ? hex : DEFAULT_BACKGROUND);
+  // Grid lines a little toward black on a light background, toward white on a dark one.
+  const toward = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] > 0.45 ? 0 : 1;
+  return { bg, grid: bg.map((c) => c + (toward - c) * 0.18) };
+}
+
 function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   const n = m ? parseInt(m[1], 16) : 0x8a93a3;
@@ -436,7 +447,7 @@ export function mountViewer(host, scene) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
   if (!gl) {
     host.textContent = 'The 3D view needs WebGL 2, which this browser does not provide.';
-    return { setSurfaces() {}, setSpin() {}, getCamera: () => null, setHome() {}, destroy() {} };
+    return { setSurfaces() {}, setSpin() {}, getCamera: () => null, setHome() {}, setBackground() {}, destroy() {} };
   }
 
   const compile = (type, src) => {
@@ -595,6 +606,7 @@ export function mountViewer(host, scene) {
   const fitted = { yaw: 0.45, pitch: 0.32, dist: (radius / Math.sin(FOV / 2)) * 0.8, target: center };
   const copyCam = (c) => ({ yaw: c.yaw, pitch: c.pitch, dist: c.dist, target: [...c.target] });
   let home = copyCam(scene.camera || fitted);
+  let colors = backdrop(scene.background);
   let cam = copyCam(home);
 
   // An optional slow turn around the stage, for pages that show the viewer unattended.
@@ -619,7 +631,7 @@ export function mountViewer(host, scene) {
       lastTime = 0;
     }
     gl.viewport(0, 0, w, h);
-    gl.clearColor(0.93, 0.94, 0.955, 1);
+    gl.clearColor(colors.bg[0], colors.bg[1], colors.bg[2], 1);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -663,7 +675,7 @@ export function mountViewer(host, scene) {
       gl.uniformMatrix4fv(U.uMvp, false, vp);
       gl.uniformMatrix4fv(U.uModel, false, IDENTITY);
       gl.uniform1f(U.uBackFlat, 0);
-      gl.uniform4f(U.uBase, 0.77, 0.79, 0.83, 1);
+      gl.uniform4f(U.uBase, colors.grid[0], colors.grid[1], colors.grid[2], 1);
       useTextures(null, null);
       gl.drawArrays(gl.LINES, 0, grid.length / 3);
     }
@@ -840,6 +852,10 @@ export function mountViewer(host, scene) {
     },
     getCamera() {
       return copyCam(beforePrint || cam);
+    },
+    setBackground(color) {
+      colors = backdrop(color);
+      redraw();
     },
     setHome(camera) {
       home = copyCam(camera || fitted);

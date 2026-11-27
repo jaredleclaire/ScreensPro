@@ -411,10 +411,12 @@ function parseCurrent(raw: Record<string, unknown>): Project {
   const deliveryIds = new Set(deliveries.map((d) => d.id));
   const specSheets = (Array.isArray(raw.specSheets) ? raw.specSheets : []).map((x, i) => parseSheet(x, i, deliveryIds)).filter((x) => x !== null);
 
-  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model), logo: parseLogo(raw.logo), ...withCamera(parseCamera(raw.camera)) };
+  return { schema: SCHEMA, name: typeof raw.name === 'string' ? raw.name : base.name, settings, screens, designRasters, deliveries, specSheets, model: parseModel(raw.model), logo: parseLogo(raw.logo), ...withCamera(parseCamera(raw.camera)), ...(isHexColor(raw.viewBackground) ? { viewBackground: raw.viewBackground } : {}) };
 }
 
 const withCamera = (camera: ViewCamera | null) => (camera ? { camera } : {});
+
+export const isHexColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 export function parseCamera(raw: unknown): ViewCamera | null {
   if (!isObj(raw) || !Array.isArray(raw.target) || raw.target.length !== 3 || !raw.target.every(isNum)) return null;

@@ -46,7 +46,8 @@ describe('GLB reader', () => {
     const model = { name: 'set.glb', data: 'AAAA', meshes: 1, triangles: 1, textures: 0 };
     const camera = { yaw: 1, pitch: 0, dist: 10, target: [0, 0, 0] as [number, number, number] };
     expect(sceneFor(model)).toEqual({ screens: [], model: 'AAAA' });
-    expect(sceneFor(model, camera)).toEqual({ screens: [], model: 'AAAA', camera });
+    expect(sceneFor(model, { camera })).toEqual({ screens: [], model: 'AAAA', camera });
+    expect(sceneFor(model, { background: '#112233' })).toEqual({ screens: [], model: 'AAAA', background: '#112233' });
     expect(sceneFor({ ...model, data: '' })).toBeNull();
     expect(sceneFor(null)).toBeNull();
   });

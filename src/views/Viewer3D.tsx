@@ -4,8 +4,8 @@ import { mountViewer, type ViewerHandle, type ViewerScene } from '../viewer/view
 /**
  * Mount point for the 3D viewer. Static markup is just the empty div, which the HTML
  * export fills in. A change of model or screens mounts the viewer afresh; a change of
- * surface images or of the default view is applied in place, so the camera stays where
- * it was put. `handle`, when given, is kept pointing at the mounted viewer.
+ * surface images, of the default view or of the background is applied in place, so the
+ * camera stays where it was put. `handle`, when given, is kept pointing at the mounted viewer.
  */
 export function Viewer3D({ scene, className = 'viewer keep', handle: outer }: { scene: ViewerScene; className?: string; handle?: RefObject<ViewerHandle | null> }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -15,14 +15,15 @@ export function Viewer3D({ scene, className = 'viewer keep', handle: outer }: { 
   const screens = JSON.stringify(scene.screens);
   const surfaces = JSON.stringify(scene.surfaces ?? []);
   const camera = JSON.stringify(scene.camera ?? null);
-  const latest = useRef({ surfaces, camera });
-  latest.current = { surfaces, camera };
+  const background = scene.background;
+  const latest = useRef({ surfaces, camera, background });
+  latest.current = { surfaces, camera, background };
   const { model } = scene;
 
   useEffect(() => {
     applied.current = latest.current.surfaces;
     appliedCamera.current = latest.current.camera;
-    const viewer = mountViewer(ref.current!, { screens: JSON.parse(screens), model, surfaces: JSON.parse(latest.current.surfaces), camera: JSON.parse(latest.current.camera) ?? undefined });
+    const viewer = mountViewer(ref.current!, { screens: JSON.parse(screens), model, surfaces: JSON.parse(latest.current.surfaces), camera: JSON.parse(latest.current.camera) ?? undefined, background: latest.current.background });
     handle.current = viewer;
     if (outer) outer.current = viewer;
     return () => {
@@ -43,6 +44,10 @@ export function Viewer3D({ scene, className = 'viewer keep', handle: outer }: { 
     appliedCamera.current = camera;
     handle.current.setHome(JSON.parse(camera) ?? undefined);
   }, [camera]);
+
+  useEffect(() => {
+    handle.current?.setBackground(background);
+  }, [background]);
 
   return <div ref={ref} className={className} data-viewer />;
 }

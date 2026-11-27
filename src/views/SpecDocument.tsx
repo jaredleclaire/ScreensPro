@@ -2,7 +2,7 @@ import { followsContext } from '../core/scale';
 import { layoutDelivery, type DeliveryLayout } from '../core/delivery';
 import type { Rect } from '../core/design';
 import { revisionStatus, type RevisionStatus } from '../core/revisions';
-import { sceneFor } from '../core/scene';
+import { projectView, sceneFor } from '../core/scene';
 import { projectSurfaces, viewerSurfaces } from '../core/surfaces';
 import { formatAspect, KIND_LABEL, nativeRes, pitchMm, sizeMm } from '../core/screen';
 import { blockPrints, designSections, filledFields, linkify, screensInUse, specFacts, type DesignSection } from '../core/spec';
@@ -39,7 +39,7 @@ export function sheetTemplates(project: Project, sheet: SpecSheet): Template[] {
 export function sheetScene(project: Project, sheet: SpecSheet, patterns: Record<string, string> = {}) {
   const templates = sheetTemplates(project, sheet);
   const rows = screensInUse(templates.flatMap((t) => (t.layout ? [{ name: t.delivery.name, layout: t.layout }] : [])));
-  const scene = sceneFor(project.model, project.camera);
+  const scene = sceneFor(project.model, projectView(project));
   const surfaces = scene ? viewerSurfaces(projectSurfaces(project.model, project.screens), patterns) : [];
   return { templates, rows, scene: scene && surfaces.length ? { ...scene, surfaces } : scene };
 }

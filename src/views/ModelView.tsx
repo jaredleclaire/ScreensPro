@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import { sceneFor } from '../core/scene';
+import { projectView, sceneFor } from '../core/scene';
 import { assignSurface, modelSurfaces, readModel, resolveSurfaces, screensOnModel, viewerSurfaces, type ResolvedSurface, type SurfaceSource, type UvFit } from '../core/surfaces';
 import { MODEL_PATTERN_SIDE } from '../render/surfacePatterns';
 import { useStore } from '../state/store';
 import { SetModelControl } from './SetModelControl';
 import { usePatternImages } from './usePatternImages';
-import type { ViewerHandle } from '../viewer/viewer.js';
+import { ColorInput } from '../ui/fields';
+import { DEFAULT_BACKGROUND, type ViewerHandle } from '../viewer/viewer.js';
 import { Viewer3D } from './Viewer3D';
 
 /** The docs page on naming and UV mapping a model's screen surfaces. */
@@ -38,7 +39,9 @@ type Filter = 'screens' | 'all';
 /** The 3D tab: the set model, and which of its surfaces show which screen's test pattern. */
 export function ModelView() {
   const { project, dispatch } = useStore();
-  const { model, screens, camera } = project;
+  const { model, screens, camera, viewBackground } = project;
+  // The color being picked, shown live before it is committed as one undo step.
+  const [pickedBackground, setPickedBackground] = useState<string | null>(null);
   const viewer = useRef<ViewerHandle | null>(null);
   const read = readModel(model);
   const glb = read?.glb ?? null;
@@ -50,7 +53,11 @@ export function ModelView() {
 
   const onModel = useMemo(() => screensOnModel(resolved, screens), [resolved, screens]);
   const patterns = usePatternImages(project, onModel, MODEL_PATTERN_SIDE);
-  const scene = sceneFor(model, camera);
+  const scene = sceneFor(model, { ...projectView(project), ...(pickedBackground ? { background: pickedBackground } : {}) });
+  const setBackground = (color: string | null) => {
+    setPickedBackground(null);
+    dispatch({ type: 'setViewBackground', color: color === DEFAULT_BACKGROUND ? null : color });
+  };
   const hasScene = !!scene;
   const useCurrentView = () => {
     const now = viewer.current?.getCamera();
@@ -114,7 +121,7 @@ export function ModelView() {
 
           {hasScene && (
             <fieldset>
-              <legend>Default view</legend>
+              <legend>View</legend>
               <span className="field-hint">
                 {camera ? 'Set by hand.' : 'Framed to fit the whole scene.'} The 3D view opens here and Reset comes back here. Spec sheets print the 3D view from it, and their HTML exports open at it.
               </span>
@@ -126,6 +133,15 @@ export function ModelView() {
                   Fit to scene
                 </button>
               </div>
+              <div className="view-background">
+                <span>Background</span>
+                <ColorInput value={viewBackground ?? DEFAULT_BACKGROUND} ariaLabel="3D view background color" onDraft={setPickedBackground} onCommit={setBackground} />
+                <code>{(pickedBackground ?? viewBackground ?? DEFAULT_BACKGROUND).toLowerCase()}</code>
+                <button type="button" disabled={!viewBackground} onClick={() => setBackground(null)}>
+                  Default
+                </button>
+              </div>
+              <span className="field-hint">Spec sheets and their HTML exports use the same background.</span>
             </fieldset>
           )}
 
