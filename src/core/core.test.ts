@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { demoProject, duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
+import { duplicateScreen, emptyProject, parseProject, serializeProject, uniqueName } from './project';
+import { demoScreens } from './testProject';
 import { describeScale, designSize, resolveScale, roundToEven, scaleFactor } from './scale';
 import { formatAspect, nativeRes, pitchMm, ppi, screenIssues, sizeFromDiagonal, sizeMm, removedRects, tileCount, totalPixels, withRemoved } from './screen';
 import type { FixedScreen, LedScreen, ScaleContext } from './types';
@@ -98,7 +99,7 @@ describe('scale', () => {
 
 describe('project', () => {
   it('keeps the default 3D view, and drops one it cannot use', () => {
-    const p = demoProject();
+    const p = demoScreens();
     p.camera = { yaw: 1.2, pitch: 0.4, dist: 18.5, target: [0.5, 2, -1] };
     expect(parseProject(serializeProject(p))).toEqual(p);
     const raw = JSON.parse(serializeProject(p));
@@ -109,7 +110,7 @@ describe('project', () => {
   });
 
   it('keeps the 3D background color, and drops one that is not #rrggbb', () => {
-    const p = demoProject();
+    const p = demoScreens();
     p.viewBackground = '#1A1D23';
     expect(parseProject(serializeProject(p))).toEqual(p);
     const raw = JSON.parse(serializeProject(p));
@@ -118,11 +119,11 @@ describe('project', () => {
   });
 
   it('round-trips through JSON', () => {
-    const p = demoProject();
+    const p = demoScreens();
     expect(parseProject(serializeProject(p))).toEqual(p);
   });
   it('keeps per-screen scaling through a save and reload', () => {
-    const p = demoProject();
+    const p = demoScreens();
     p.screens[0].scale = { mode: 'native' };
     p.screens[1].scale = { mode: 'density', density: 6, unit: 'in', preserveAspect: true };
     p.screens[2].scale = { mode: 'manual', width: 400, height: 2000, roundToEven: false };
@@ -130,7 +131,7 @@ describe('project', () => {
     expect(parseProject(serializeProject(p))).toEqual(p);
   });
   it('drops scaling it cannot use when loading', () => {
-    const p = demoProject();
+    const p = demoScreens();
     const raw = JSON.parse(serializeProject(p));
     raw.screens[0].scale = { mode: 'manual', width: 1920 };
     raw.screens[1].scale = { mode: 'zoom' };
@@ -153,7 +154,7 @@ describe('project', () => {
 
 describe('removed tiles', () => {
   // The demo show's upstage wall with every tile in place: 24 × 10 tiles of 192 px.
-  const wall = () => withRemoved(demoProject().screens[0] as LedScreen, []);
+  const wall = () => withRemoved(demoScreens().screens[0] as LedScreen, []);
   it('keeps only tiles inside the grid, once each, in reading order', () => {
     const s = withRemoved(wall(), [{ col: 5, row: 2 }, { col: 0, row: 0 }, { col: 5, row: 2 }, { col: 24, row: 0 }, { col: 1, row: -1 }]);
     expect(s.removed).toEqual([{ col: 0, row: 0 }, { col: 5, row: 2 }]);
@@ -176,14 +177,14 @@ describe('removed tiles', () => {
     expect(screenIssues(s)).toContain('Every tile is removed');
   });
   it('survives saving and opening', () => {
-    const p = demoProject();
+    const p = demoScreens();
     p.screens[0] = withRemoved(wall(), [{ col: 3, row: 4 }]);
     expect((parseProject(serializeProject(p)).screens[0] as LedScreen).removed).toEqual([{ col: 3, row: 4 }]);
   });
 });
 
 describe('removed tiles in a drawing', () => {
-  const s = withRemoved({ ...(demoProject().screens[0] as LedScreen), cols: 4, rows: 2 }, [{ col: 0, row: 0 }, { col: 3, row: 1 }]);
+  const s = withRemoved({ ...(demoScreens().screens[0] as LedScreen), cols: 4, rows: 2 }, [{ col: 0, row: 0 }, { col: 3, row: 1 }]);
   it('scales tiles into the rectangle the screen is drawn in', () => {
     expect(removedRects(s, { x: 10, y: 20, width: 400, height: 100 })).toEqual([
       { x: 10, y: 20, width: 100, height: 50 },

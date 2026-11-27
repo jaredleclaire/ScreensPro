@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { newDelivery } from './delivery';
 import { addScreens, newDesignRaster } from './design';
-import { demoProject, parseProject, serializeProject } from './project';
+import { parseProject, serializeProject } from './project';
+import { demoScreens } from './testProject';
 import { diffSnapshots, FIRST_ISSUE, issueRevision, nextRevisionLabel, pendingChanges, revisionStatus, sheetSnapshot } from './revisions';
 import { newSpecSheet } from './spec';
 import type { Project, SpecRevision, SpecSheet } from './types';
 
 function project() {
-  const p = demoProject();
+  const p = demoScreens();
   p.designRasters.push(addScreens(newDesignRaster('Main', p.settings), p.screens, p.screens.map((s) => s.id), 0));
   p.deliveries.push(newDelivery('Full', p.designRasters[0].id));
   p.specSheets.push(newSpecSheet('Content spec', [p.deliveries[0].id]));

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { layoutDelivery, newDelivery } from './delivery';
 import { addScreens, newDesignRaster } from './design';
-import { demoProject, parseProject, serializeProject } from './project';
+import { parseProject, serializeProject } from './project';
+import { demoScreens } from './testProject';
 import { blockPrints, designSections, keepDeliveries, linkify, moveItem, newSpecSheet, screensInUse, specFacts, textBlock } from './spec';
 
 function project() {
-  const p = demoProject();
+  const p = demoScreens();
   p.designRasters.push(addScreens(newDesignRaster('Main', p.settings), p.screens, p.screens.map((s) => s.id), 0));
   p.deliveries.push(newDelivery('Full', p.designRasters[0].id));
   return p;

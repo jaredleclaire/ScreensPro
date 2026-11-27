@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { triangle } from '../viewer/glbFixture';
 import { readGlb } from '../viewer/viewer.js';
-import { demoProject, parseProject, serializeProject } from './project';
+import { parseProject, serializeProject } from './project';
+import { demoScreens } from './testProject';
 import { encodeBase64 } from './scene';
 import { assignSurface, matchKey, modelSurfaces, projectSurfaces, resolveSurfaces, screensOnModel, viewerSurfaces, type Surface } from './surfaces';
 import type { SetModel } from './types';
@@ -20,7 +21,7 @@ describe('Surface names', () => {
 });
 
 describe('Resolving surfaces', () => {
-  const p = demoProject();
+  const p = demoScreens();
   const [wall, left] = p.screens;
   const none: Pick<SetModel, 'matchNames' | 'surfaces'> = {};
 
@@ -79,7 +80,7 @@ describe('Model surfaces', () => {
   });
 
   it('reads the project model and keeps assignments through a save', () => {
-    const p = demoProject();
+    const p = demoScreens();
     const bytes = triangle({ nodes: [{ children: [1] }, { name: 'SCR_Upstage_Wall', mesh: 0 }] });
     p.model = { name: 'set.glb', data: encodeBase64(bytes), ...readGlb(bytes).stats };
     expect(projectSurfaces(p.model, p.screens).map((s) => s.screenId)).toEqual([p.screens[0].id]);

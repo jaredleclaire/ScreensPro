@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newDelivery } from '../core/delivery';
 import { addScreens, newDesignRaster } from '../core/design';
-import { demoProject, parseProject, serializeProject } from '../core/project';
+import { parseProject, serializeProject } from '../core/project';
+import { demoScreens } from '../core/testProject';
 import { encodeBase64 } from '../core/scene';
 import { newSpecSheet } from '../core/spec';
 import { triangle } from '../viewer/glbFixture';
@@ -10,7 +11,7 @@ import { specHtml } from './exportSpec';
 import { pageFooterCss } from './SpecDocument';
 
 function project() {
-  const p = demoProject();
+  const p = demoScreens();
   p.designRasters.push(addScreens(newDesignRaster('Main', p.settings), p.screens, p.screens.map((s) => s.id), 0));
   p.deliveries.push(newDelivery('Full', p.designRasters[0].id));
   p.specSheets.push(newSpecSheet('Content <spec>', [p.deliveries[0].id]));
@@ -31,7 +32,7 @@ describe('HTML spec export', () => {
     const p = withModel(project());
     const html = specHtml(p, p.specSheets[0]);
     expect(html.startsWith('<!doctype html>')).toBe(true);
-    expect(html).toContain('<title>Content &lt;spec&gt; · Demo show</title>');
+    expect(html).toContain('<title>Content &lt;spec&gt; · Demo Show</title>');
     expect(html).toContain('Upstage wall');
     expect(html).not.toMatch(/<(script|link|img)[^>]+(src|href)=/);
     expect(html).not.toMatch(/url\(|@import/);
@@ -82,11 +83,11 @@ describe('HTML spec export', () => {
     expect(specHtml(p, p.specSheets[0])).not.toContain('sheet-rev');
     p.specSheets[0] = issueRevision(p, p.specSheets[0], '1 Jan 2027');
     let html = specHtml(p, p.specSheets[0]);
-    expect(html).toContain('<title>Content &lt;spec&gt; · Rev A · Demo show</title>');
+    expect(html).toContain('<title>Content &lt;spec&gt; · Rev A · Demo Show</title>');
     expect(html).toContain('<p class="sheet-rev"><strong>Rev A</strong> · Issued 1 Jan 2027</p>');
     p.specSheets[0].title = 'Changed';
     html = specHtml(p, p.specSheets[0]);
-    expect(html).toContain('<title>Changed · Rev B draft · Demo show</title>');
+    expect(html).toContain('<title>Changed · Rev B draft · Demo Show</title>');
     expect(html).toContain('<strong>Rev B draft</strong> · 1 change since Rev A, not yet issued');
   });
 
@@ -94,10 +95,10 @@ describe('HTML spec export', () => {
     const { issueRevision } = await import('../core/revisions');
     const p = project();
     p.specSheets[0].title = 'Spec';
-    expect(specHtml(p, p.specSheets[0])).toContain('@bottom-left { content: "Demo show \\b7  Spec";');
+    expect(specHtml(p, p.specSheets[0])).toContain('@bottom-left { content: "Demo Show \\b7  Spec";');
     p.specSheets[0] = issueRevision(p, p.specSheets[0], '1 Jan 2027');
     const html = specHtml(p, p.specSheets[0]);
-    expect(html).toContain('content: "Demo show \\b7  Spec \\b7  Rev A \\b7  Issued 1 Jan 2027";');
+    expect(html).toContain('content: "Demo Show \\b7  Spec \\b7  Rev A \\b7  Issued 1 Jan 2027";');
     expect(html).toContain('counter(page) " of " counter(pages)');
     // Nothing in a title can close the string or the style element.
     const css = pageFooterCss('a"; } </style><b>\\ é');

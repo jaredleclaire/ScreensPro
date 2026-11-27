@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { triangle } from '../viewer/glbFixture';
 import { addScreens, newDesignRaster, placeEntries, trimToContent } from './design';
 import { frontScreens, frontToRaster, guessFrontOrigin, layoutFromFront, type FrontScreen } from './frontView';
-import { demoProject, parseProject, serializeProject } from './project';
+import { parseProject, serializeProject } from './project';
+import { demoScreens } from './testProject';
 import { encodeBase64 } from './scene';
 import type { FixedScreen, ScaleContext, SetModel } from './types';
 
@@ -20,7 +21,7 @@ const rasterWith = (screens: FixedScreen[]) => addScreens(newDesignRaster('D', c
 
 describe('Front view', () => {
   it('finds screens on the set model by the bounding box of their surfaces', () => {
-    const p = demoProject();
+    const p = demoScreens();
     const bytes = triangle({ nodes: [{ children: [1], translation: [10, 0, 0] }, { name: 'SCR_Upstage_Wall', mesh: 0, scale: [2, 2, 2] }] });
     const model: SetModel = { name: 'm.glb', data: encodeBase64(bytes), meshes: 1, triangles: 1, textures: 0 };
     const f = frontScreens(p.screens, model);
@@ -72,7 +73,7 @@ describe('Laying out from the front view', () => {
     const moved = { ...raster, front: { x: raster.front!.x + 50, y: raster.front!.y + 30 }, entries: raster.entries.map((e) => ({ ...e, x: e.x + 50, y: e.y + 30 })) };
     expect(trimToContent(moved, placeEntries(moved, screens)).front).toEqual(raster.front);
 
-    const p = { ...demoProject(), screens, designRasters: [raster] };
+    const p = { ...demoScreens(), screens, designRasters: [raster] };
     expect(parseProject(serializeProject(p)).designRasters[0].front).toEqual(raster.front);
   });
 

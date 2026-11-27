@@ -3,7 +3,8 @@ import {
   addScreens, alignRects, applyPositions, arrangeRow, contentBounds, coverage, isTrimmed, newDesignRaster,
   outOfBoundsIds, overlappingIds, placeEntries, rasterSize, removeScreens, snapMove, trimToContent,
 } from './design';
-import { demoProject, parseProject, serializeProject } from './project';
+import { parseProject, serializeProject } from './project';
+import { demoScreens } from './testProject';
 import { nativeRes } from './screen';
 import type { FixedScreen, ScaleContext } from './types';
 
@@ -60,14 +61,14 @@ describe('design raster', () => {
     expect(removeScreens(r, ['a']).entries.map((e) => e.screenId)).toEqual(['b']);
   });
   it('survives a save and reload', () => {
-    const p = demoProject();
+    const p = demoScreens();
     let r = addScreens(newDesignRaster('D', p.settings), p.screens, p.screens.map((s) => s.id), 8);
     r = { ...r, size: { width: 8000, height: 1000 }, entries: r.entries.map((e, i) => (i === 0 ? { ...e, scale: { mode: 'factor' as const, factor: 0.5 } } : e)) };
     p.designRasters.push(r);
     expect(parseProject(serializeProject(p))).toEqual(p);
   });
   it('drops entries pointing at missing screens when loading', () => {
-    const p = demoProject();
+    const p = demoScreens();
     p.designRasters.push({ ...newDesignRaster('D', p.settings), entries: [{ screenId: 'ghost', x: 0, y: 0 }, { screenId: p.screens[0].id, x: 5, y: 6 }] });
     expect(parseProject(serializeProject(p)).designRasters[0].entries).toEqual([{ screenId: p.screens[0].id, x: 5, y: 6 }]);
   });

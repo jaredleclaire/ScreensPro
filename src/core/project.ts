@@ -1,6 +1,7 @@
 import { TILE_PRESETS, sizeFromDiagonal } from './screen';
-import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type FixedScreen, type LedScreen, type Logo, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment, type ViewCamera } from './types';
+import { FORMAT_VERSION, SCHEMA, type Delivery, type DeliveryOverride, type DesignEntry, type ManualPlacement, type DesignRaster, type Logo, type Project, type ScaleSpec, type Screen, type ScreenKind, type SetModel, type SnapshotItem, type SpecBlock, type SpecField, type SpecRevision, type SpecSheet, type SurfaceAssignment, type ViewCamera } from './types';
 import { MM_PER_UNIT, UNITS, type Unit } from './units';
+import demoShow from '../../demo/demo-show.screenspro.json?raw';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
 
@@ -50,25 +51,13 @@ export function duplicateScreen(s: Screen, existing: Screen[]): Screen {
   return { ...structuredClone(s), id: newId(), name: uniqueName(s.name, existing) };
 }
 
-/** A small show to explore the app with. */
+/**
+ * A small show to explore the app with: demo/demo-show.screenspro.json, saved from the app and
+ * brought in with `npm run demo:import`. Its set model is left out here (null); the app adds it
+ * from demo/demo-stage.glb when the demo opens (see state/demoModel.ts).
+ */
 export function demoProject(): Project {
-  const p = emptyProject('Demo show');
-  const led = (name: string, preset: number, cols: number, rows: number, tags: string[]): LedScreen => ({
-    id: newId(), name, tags, color: PALETTE[p.screens.length % PALETTE.length], notes: '',
-    kind: 'led', tile: { ...TILE_PRESETS[preset] }, cols, rows,
-  });
-  const fixed = (name: string, kind: FixedScreen['kind'], pxW: number, pxH: number, mmW: number, mmH: number, tags: string[]): FixedScreen => ({
-    id: newId(), name, tags, color: PALETTE[p.screens.length % PALETTE.length], notes: '', kind, pxW, pxH, mmW, mmH,
-  });
-  // The upstage wall has stepped top corners: 3, 2 and 1 tiles left out of the top three rows at each end.
-  const corners = [3, 2, 1].flatMap((n, row) => Array.from({ length: n }, (_, i) => [{ col: i, row }, { col: 23 - i, row }]).flat());
-  p.screens.push({ ...led('Upstage wall', 1, 24, 10, ['stage']), removed: corners });
-  p.screens.push(led('Header', 3, 32, 2, ['stage']));
-  p.screens.push(led('Portal SL', 3, 2, 12, ['stage', 'portals']));
-  p.screens.push(led('Portal SR', 3, 2, 12, ['stage', 'portals']));
-  p.screens.push(fixed('IMAG left', 'projection', 3840, 2160, 6096, 3429, ['imag']));
-  p.screens.push(fixed('IMAG right', 'projection', 3840, 2160, 6096, 3429, ['imag']));
-  return p;
+  return { ...parseProject(demoShow), model: null };
 }
 
 // ------------------------------------------------------------ serialization

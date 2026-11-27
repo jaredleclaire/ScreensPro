@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "site:install": "npm --prefix website install",
     "site:dev": "npm --prefix website run dev",
-    "site:build": "npm run build && npm --prefix website run build && rm -rf website/dist/app && cp -R dist website/dist/app"
+    "site:build": "npm run build && npm --prefix website run build && rm -rf website/dist/app && cp -R dist website/dist/app",
+    "demo:import": "node build/importDemoShow.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

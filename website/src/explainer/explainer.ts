@@ -250,7 +250,7 @@ function build(density: number, allowRotation: boolean, removed: TilePos[]): Mod
 	const L = PAPER.x + 24;
 	const R = PAPER.x + PAPER.width - 24;
 	const paper: PaperText[] = [
-		{ x: L, y: 54, text: 'Demo show', cls: 'p-title' },
+		{ x: L, y: 54, text: base.name, cls: 'p-title' },
 		{ x: L, y: 70, text: 'Content specification', cls: 'p-muted' },
 		{ x: R, y: 54, text: 'Rev B', cls: 'p-title', anchor: 'end' },
 		{ x: R, y: 70, text: `${density} px/in`, cls: 'p-muted', anchor: 'end' },

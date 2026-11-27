@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { demoProject, parseProject, serializeProject } from '../core/project';
+import { parseProject, serializeProject } from '../core/project';
+import { demoScreens } from '../core/testProject';
 import { encodeBase64, modelBytes, sceneFor } from '../core/scene';
 import { triangle, glb } from './glbFixture';
 import { decodeBase64, readGlb } from './viewer.js';
@@ -31,7 +32,7 @@ describe('GLB reader', () => {
     const data = encodeBase64(bytes);
     expect([...decodeBase64(data)]).toEqual([...bytes]);
 
-    const p = demoProject();
+    const p = demoScreens();
     p.model = { name: 'set.glb', data, ...readGlb(bytes).stats };
     expect(modelBytes(p.model)).toBe(bytes.length);
     const loaded = parseProject(serializeProject(p));

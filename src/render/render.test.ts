@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newDelivery } from '../core/delivery';
 import { addScreens, newDesignRaster } from '../core/design';
-import { demoProject } from '../core/project';
+import { demoScreens } from '../core/testProject';
 import { crc32, zip } from '../core/zip';
 import { buildJobs, slug, tooLarge, type JobOptions } from './jobs';
 import { isLight } from './logo';
@@ -10,7 +10,7 @@ import { DEFAULT_PATTERN, logoBox, parseHex, tileGrid } from './pattern';
 const options: JobOptions = { pattern: DEFAULT_PATTERN, transparent: false, version: 3, include: { native: true, 'screen-design': true, design: true, delivery: true, matte: true } };
 
 function project() {
-  const p = demoProject();
+  const p = demoScreens();
   p.designRasters.push(addScreens(newDesignRaster('Main Design', p.settings), p.screens, p.screens.map((s) => s.id), 0));
   p.deliveries.push(newDelivery('Full / all', p.designRasters[0].id));
   return p;
@@ -18,7 +18,7 @@ function project() {
 
 describe('pattern helpers', () => {
   it('uses real tiles for LED and square-ish cells otherwise', () => {
-    const p = demoProject();
+    const p = demoScreens();
     expect(tileGrid(p.screens[0])).toEqual({ cols: 24, rows: 10 });
     expect(tileGrid(p.screens[4])).toEqual({ cols: 14, rows: 8 }); // 16:9 projection
     expect(tileGrid({ ...p.screens[4], pxW: 1080, pxH: 1920 } as typeof p.screens[4])).toEqual({ cols: 8, rows: 14 });
