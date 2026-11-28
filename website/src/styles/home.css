@@ -168,6 +168,15 @@ h1 {
 	gap: 14px 18px;
 	margin-top: 32px;
 }
+.support {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 16px;
+	margin-top: 28px;
+	font-size: 15px;
+	color: var(--muted);
+}
 
 /* ---------- workflow ---------- */
 .scrolly {
@@ -605,11 +614,7 @@ svg.stage.editing .hole.show:hover {
 .foot span {
 	margin-right: auto;
 }
-.foot .coffee {
-	flex-basis: 100%;
-	margin-top: 8px;
-}
-.foot .coffee-btn {
+.coffee-btn {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
@@ -624,11 +629,11 @@ svg.stage.editing .hole.show:hover {
 	text-decoration: none;
 	transition: transform 0.15s, box-shadow 0.15s;
 }
-.foot .coffee-btn:hover {
+.coffee-btn:hover {
 	transform: translateY(-1px);
 	box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
 }
-.foot .coffee-btn:focus-visible {
+.coffee-btn:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }

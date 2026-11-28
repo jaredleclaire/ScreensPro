@@ -14,7 +14,7 @@ const steps = [
 	{ id: 'screens', short: 'Screens', doc: 'concepts/screens/' },
 	{ id: 'native', short: 'Native', doc: 'concepts/screens/' },
 	{ id: 'scale', short: 'Scale', doc: 'concepts/scale-modes/' },
-	{ id: 'design', short: 'Design raster', doc: 'concepts/design-rasters/' },
+	{ id: 'design', short: 'Design', doc: 'concepts/design-rasters/' },
 	{ id: 'delivery', short: 'Delivery', doc: 'concepts/deliveries/' },
 	{ id: 'mapping', short: 'Mapping', doc: 'outputs/st-maps/' },
 	{ id: 'view', short: '3D', doc: 'outputs/set-model/' },
@@ -86,17 +86,25 @@ const outputs = [
 
 		<main>
 			<section class="hero">
-				<p class="eyebrow">For screen producing teams</p>
-				<h1>Screen specs and content templates, worked out once.</h1>
-				<p class="lede">
-					ScreensPro keeps track of every screen in a show, its size and its resolution, and builds the rasters, test patterns and spec sheets
-					that content teams work from.
-				</p>
+				<p class="eyebrow">For screens producing teams</p>
+				<h1>ScreensPro</h1>
+				<p class="lede">ScreensPro keeps track of screens, templates, and spec sheets that creative screens content teams work from.</p>
 				<p class="lede small">It runs entirely in your browser. No server, no account: a project is a file you save and share.</p>
 				<div class="actions">
 					<a class="btn" href={APP_URL}>Open the app</a>
 					<a class="btn ghost" href="#workflow">See the workflow</a>
 					<a class="text-link" href={DOCS_URL}>Read the docs →</a>
+				</div>
+				<div class="support">
+					<a class="coffee-btn" href="https://www.buymeacoffee.com/QK0YXfNbY5">
+						<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+							<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V8z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round" />
+							<path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H16.6" fill="none" stroke="#000" stroke-width="1.5" />
+							<path d="M8 2.5c-.8 1 .8 2-.1 3M11 2.5c-.8 1 .8 2-.1 3M14 2.5c-.8 1 .8 2-.1 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+						</svg>
+						Buy me a coffee
+					</a>
+					<span>ScreensPro is free and open source.</span>
 				</div>
 			</section>
 
@@ -274,7 +282,7 @@ const outputs = [
 
 			<section class="band" id="concepts">
 				<p class="eyebrow">Concepts</p>
-				<h2>The vocabulary, in one place.</h2>
+				<h2>Glossary</h2>
 				<dl class="glossary">
 					{
 						glossary.map(([term, def, doc]) => (
@@ -320,16 +328,6 @@ const outputs = [
 			<a href={`${DOCS_URL}reference/glossary/`}>Glossary</a>
 			<a href={REPO_URL}>Source</a>
 			<a href={`${DOCS_URL}reference/license/`}>MIT License</a>
-			<div class="coffee">
-				<a class="coffee-btn" href="https://www.buymeacoffee.com/QK0YXfNbY5">
-					<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-						<path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V8z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round" />
-						<path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H16.6" fill="none" stroke="#000" stroke-width="1.5" />
-						<path d="M8 2.5c-.8 1 .8 2-.1 3M11 2.5c-.8 1 .8 2-.1 3M14 2.5c-.8 1 .8 2-.1 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-					</svg>
-					Buy me a coffee
-				</a>
-			</div>
 			<p class="disclaimer">
 				ScreensPro plans content, not hardware. Its screens are not for technical or structural planning, such as rigging, loads,
 				power or data. <a href={`${DOCS_URL}reference/license/#not-a-technical-planning-tool`}>More</a>
